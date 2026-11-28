@@ -1,0 +1,75 @@
+{"format": "shura-chain-review-output/1", "specialist_id": "chain-reviewer", "prompt_version": "1.1.0", "packet_id": "review-held-queue-p1-02", "reviews": [
+{"id": "cr1-26b2fd", "decision": "confirm_reading", "question": null,
+ "reasons": [
+  {"claim": "The preamble names two books, and each of the two routes that follow passes through one of them.", "source": "text", "quote": "عن حمّاد بن عمرو؛ و أنس بن محمّد"},
+  {"claim": "Route one runs Muhammad b. Ali al-Shaa' to Hammad b. Amr, then Ja'far, then the two relations, ending at Ali.", "source": "text", "quote": "عن جعفر بن محمّد، عن أبيه، عن جدّه، عن عليّ بن أبي طالب"},
+  {"claim": "After the colon, Ahmad b. Salih is the named link, so the father is a name and not a break in the chain.", "source": "text", "quote": "أخبرنا أبي: أحمد بن صالح التّميميّ"},
+  {"claim": "Ali is the last link because the words after the chain are quoted from the Prophet through him; the Prophet is not a link.", "source": "text", "quote": "عن النبيّ صلّى اللّه عليه و آله قال له"}
+ ],
+ "variant_verdicts": [],
+ "corrected_reading": null,
+ "uncertainty": "low",
+ "uncertainty_note": ""},
+{"id": "cr1-457c36", "decision": "confirm_reading", "question": "Implicit transmission (unruled): whether the opening «قال مجاهد» is itself a chain link, with Mujahid as the transmitter of Ibn Abbas's answer.",
+ "reasons": [
+  {"claim": "The opening names Mujahid as speaker and then Ibn Abbas as the one asked, who answers; under ruling 3 (the one asked and answering is a link) and ruling 9 (speaker inside a told story is the last link), the route is Tirmidhi, Mujahid, Ibn Abbas.", "source": "text", "quote": "قال مجاهد وسئل ابن عباس عن رجل"},
+  {"claim": "The answer is Ibn Abbas's words, so he is the last link of the first route.", "source": "text", "quote": "قال هو في النار"},
+  {"claim": "The second isnad is a separate route for the same saying and ends at Mujahid as the last named transmitter.", "source": "text", "quote": "قال حدثنا بذلك هناد حدثنا المحاربي عن ليث عن مجاهد"},
+  {"claim": "The commentary is the compiler's gloss and is not a link; the man asked about is a subject of the question, not a link.", "source": "text", "quote": "ومعنى الحديث أن لا يشهد الجماعة"}
+ ],
+ "variant_verdicts": [],
+ "corrected_reading": null,
+ "uncertainty": "medium",
+ "uncertainty_note": "Both readers agree; the only doubt is whether the unnamed-transmission opening counts as a chain, and the reading holds either way because Mujahid is named."},
+{"id": "cr1-5875fd", "decision": "confirm_reading", "question": null,
+ "reasons": [
+  {"claim": "The first route runs Ja'far b. Ali to his grandfather al-Hasan b. Ali, then to Abdullah b. al-Mughira; each «جده» before a name is the name alone.", "source": "text", "quote": "عن جدّه الحسن بن عليّ، عن جدّه عبد اللّه بن المغيرة الكوفيّ"},
+  {"claim": "The second route runs through the compiler's father (a relation), Ali b. Ibrahim, his father (a relation), to Abdullah b. al-Mughira.", "source": "text", "quote": "عن عليّ بن إبراهيم، عن أبيه، عن عبد اللّه بن المغيرة"},
+  {"claim": "The semicolon splits two alternative co-transmitters at one level (Ibrahim b. Hashim and Ayyub b. Nuh), and they share the single following link Abdullah.", "source": "text", "quote": "إبراهيم ابن هاشم؛ و أيّوب بن نوح، عن عبد اللّه بن المغيرة"}
+ ],
+ "variant_verdicts": [],
+ "corrected_reading": null,
+ "uncertainty": "low",
+ "uncertainty_note": ""},
+{"id": "cr1-f6e9b4", "decision": "confirm_with_correction", "question": null,
+ "reasons": [
+  {"claim": "The second isnad «قال X وحدثني Y» keeps the head up to X, so the second route runs through Dalham before Aswad; both readers started it at Aswad and dropped the shared head.", "source": "text", "quote": "قال دلهم وحدثنيه أيضا الأسود بن عبد الله، عن عاصم بن لقيط"},
+  {"claim": "The first route runs through Dalham, then his relation (a father, written as a relation), then the uncle named by his name.", "source": "text", "quote": "عن أبيه، عن عمه، لقيط بن عامر"},
+  {"claim": "Laqit is the last link: the saying is his own account, and the Prophet's words follow it, so the Prophet is not a link.", "source": "text", "quote": "أن لقيط بن عامر، خرج وافدا"}
+ ],
+ "variant_verdicts": [],
+ "corrected_reading": {"id": "cr1-f6e9b4", "status": "read", "groups": [
+   {"levels": [[{"surface": "الحسن بن علي", "kind": "narrator"}], [{"surface": "إبراهيم بن حمزة", "kind": "narrator"}], [{"surface": "عبد الملك بن عياش السمعي الأنصاري", "kind": "narrator"}], [{"surface": "دلهم بن الأسود بن عبد الله بن حاجب بن عامر بن المنتفق العقيلي", "kind": "narrator"}], [{"surface": "أبيه", "kind": "relation"}], [{"surface": "لقيط بن عامر", "kind": "narrator", "occurrence": 1}]]},
+   {"levels": [[{"surface": "الحسن بن علي", "kind": "narrator"}], [{"surface": "إبراهيم بن حمزة", "kind": "narrator"}], [{"surface": "عبد الملك بن عياش السمعي الأنصاري", "kind": "narrator"}], [{"surface": "دلهم بن الأسود بن عبد الله بن حاجب بن عامر بن المنتفق العقيلي", "kind": "narrator"}], [{"surface": "الأسود بن عبد الله", "kind": "narrator", "occurrence": 2}], [{"surface": "عاصم بن لقيط", "kind": "narrator"}], [{"surface": "لقيط بن عامر", "kind": "narrator", "occurrence": 2}]]}
+  ], "shared_tail": null, "needs_ruling": false, "notes": ["Two isnads carry one saying: the head up to Dalham is shared by both routes (rule for «قال X وحدثني Y»); the second route then goes Aswad, Asim, Laqit.", "Aswad's name appears inside Dalham's full name as well as on its own; occurrence 2 is the standalone mention.", "Laqit occurs twice (uncle in the first isnad, the narrator of the saying in the second); occurrence numbers separate them."], "fixes": []},
+ "uncertainty": "medium",
+ "uncertainty_note": "The text settles the shared head under the second-isnad rule, but a reader could take the second isnad as a fresh chain; both readers wrote it that way and the reviewer prefers the rule."},
+{"id": "cr1-f1d9c6", "decision": "confirm_with_correction", "question": null,
+ "reasons": [
+  {"claim": "The letter's writer is a link: «كتب X إلى Y» gives X then Y (ruling 3), so the unnamed man stands before Umar in every route; both readers omitted him.", "source": "text", "quote": "كتب رجل إلى عمر بن عبد العزيز يسأله عن القدر"},
+  {"claim": "The text writes the matn once after the three branches meet, so the unnamed man and Umar are a shared tail, and Umar is the last link whose words (the letter) follow.", "source": "text", "quote": "وهذا لفظ حديث ابن كثير ومعناهم"},
+  {"claim": "The reply is Umar's own words, so he is the last link.", "source": "text", "quote": "فكتب أما بعد أوصيك بتقوى الله"},
+  {"claim": "The second branch runs Rabi' to Asad, to Hammad, to Sufyan (heard, then told), to Nadr, and the third branch runs Hannad to Qubaysa to Abu Raja' to Abi al-Salt.", "source": "text", "quote": "قال سمعت سفيان الثوري، يحدثنا عن النضر"}
+ ],
+ "variant_verdicts": [],
+ "corrected_reading": {"id": "cr1-f1d9c6", "status": "read", "groups": [
+   {"levels": [[{"surface": "محمد بن كثير", "kind": "narrator"}], [{"surface": "سفيان", "kind": "narrator", "occurrence": 1}]]},
+   {"levels": [[{"surface": "الربيع بن سليمان المؤذن", "kind": "narrator"}], [{"surface": "أسد بن موسى", "kind": "narrator"}], [{"surface": "حماد بن دليل", "kind": "narrator"}], [{"surface": "سفيان الثوري", "kind": "narrator"}], [{"surface": "النضر", "kind": "narrator"}]]},
+   {"levels": [[{"surface": "هناد بن السري", "kind": "narrator"}], [{"surface": "قبيصة", "kind": "narrator"}], [{"surface": "أبو رجاء", "kind": "narrator"}], [{"surface": "أبي الصلت", "kind": "narrator"}]]}
+  ], "shared_tail": [[{"surface": "رجل", "kind": "unnamed", "occurrence": 2}], [{"surface": "عمر بن عبد العزيز", "kind": "narrator", "occurrence": 2}]], "needs_ruling": false, "notes": ["The phrase «كتب رجل إلى عمر بن عبد العزيز» stands inside the first branch and again after the third; the shared tail is the second, written once for all branches (occurrence 2).", "The unnamed man is the asker; the letter's wording is Umar's, so Umar is the end of every route."], "fixes": []},
+ "uncertainty": "medium",
+ "uncertainty_note": "The asker-as-link reading follows ruling 3 directly; the duplicated phrase in the first branch makes the occurrence choice for the shared tail a judgement."},
+{"id": "cr1-52f6ca", "decision": "confirm_reading", "question": null,
+ "reasons": [
+  {"claim": "The single route runs Bukhari, Ali, Sufyan, Amr, and Jabir, who heard the Prophet's words; Jabir is the last link and the Prophet is not.", "source": "text", "quote": "قال عمرو سمعت جابر بن عبد الله"},
+  {"claim": "The Prophet's saying is introduced as Jabir's report, so Jabir ends the chain.", "source": "text", "quote": "قال قال لنا رسول الله صلى الله عليه وسلم يوم الحديبية"},
+  {"claim": "The follow-up naming A'mash, Salim and Jabir is a remark about another version, not a route of this saying.", "source": "text", "quote": "تابعه الأعمش سمع سالما سمع جابرا"}
+ ],
+ "variant_verdicts": [
+  {"group": "A.g1", "verdict": "remark_about_another_version", "quote": "تابعه الأعمش سمع سالما سمع جابرا"},
+  {"group": "B.g1", "verdict": "remark_about_another_version", "quote": "تابعه الأعمش سمع سالما سمع جابرا"}
+ ],
+ "corrected_reading": null,
+ "uncertainty": "low",
+ "uncertainty_note": ""}
+]}

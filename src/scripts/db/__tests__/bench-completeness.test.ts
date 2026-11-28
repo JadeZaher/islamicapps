@@ -154,6 +154,32 @@ assert.equal(byName.zero_orphaned_fks.passed, false);
 assert.match(byName.zero_orphaned_fks.detail ?? '', /chainsHadith=3/);
 assert.equal(byName.min_translation_pct_threshold.passed, false);
 
+// 4b. Chain tier partition and agent-tier reconciliation
+const tierCases: Array<{ label: string; col: CollectionCompletenessRow; direct: { aiReviewed: number; agentVerified: number }; ok: boolean }> = [
+  { label: 'consistent', col: sampleCollection(), direct: { aiReviewed: 2, agentVerified: 1 }, ok: true },
+  {
+    label: 'tiers overlap total (read_by_model double counts refinements)',
+    col: sampleCollection({ chains: { ...sampleCollection().chains, readByModel: 8 } }),
+    direct: { aiReviewed: 2, agentVerified: 1 },
+    ok: false,
+  },
+  { label: 'direct count disagrees', col: sampleCollection(), direct: { aiReviewed: 3, agentVerified: 1 }, ok: false },
+];
+for (const tierCase of tierCases) {
+  const invs = evaluateInvariants({
+    collections: [tierCase.col],
+    totalLiveHadithsDirect: 100,
+    totalPublicHadithsDirect: 100,
+    narrators: sampleNarrators,
+    timelineAndCitations: sampleTimeline,
+    orphans: zeroOrphans,
+    agentTiersDirect: tierCase.direct,
+  });
+  const tierInvs = invs.filter((i) => i.name === 'chain_tier_partition' || i.name === 'agent_tier_reconciliation');
+  assert.equal(tierInvs.length, 2, tierCase.label);
+  assert.equal(tierInvs.every((i) => i.passed), tierCase.ok, tierCase.label);
+}
+
 // 5. Report formatting
 const report: CompletenessReport = {
   database: 'production',

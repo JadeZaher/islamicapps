@@ -1,0 +1,112 @@
+{"format": "shura-chain-review-output/1", "specialist_id": "chain-reviewer", "prompt_version": "1.1.0", "packet_id": "review-held-queue-p1-01",
+ "reviews": [
+  {"id": "cr1-c33a45", "decision": "confirm_reading", "question": null,
+   "reasons": [
+    {"claim": "Both readers give the same first route: Umar b. Hafs, his father written only by relation, al-Amash, Abu Salih, then Jabir.", "source": "text", "quote": "حدثنا عمر بن حفص، حدثنا أبي، حدثنا الأعمش"},
+    {"claim": "Abu Salih's doubt about naming Jabir does not remove him, because the text writes Jabir as the next link.", "source": "text", "quote": "قال سمعت أبا صالح"},
+    {"claim": "The second isnad opens with its own head, so it is a route of the same saying and not a dropped head of the first.", "source": "text", "quote": "وحدثني أبو سفيان عن جابر"}
+   ],
+   "variant_verdicts": [],
+   "corrected_reading": null, "uncertainty": "low", "uncertainty_note": ""},
+  {"id": "cr1-180106", "decision": "confirm_reading", "question": "Ruling 9 on Umar's interjection inside the story: whether he is a last link. The reading holds on the view that it is scene, since the saying carried is the Prophet's.",
+   "reasons": [
+    {"claim": "The two routes are written in full, each with its own head, joined by the taḥwil; the second route is not a dropped head of the first.", "source": "text", "quote": "وحدثني أبو عثمان، عن جبير بن نفير"},
+    {"claim": "The editor gloss between dashes is not a name and is left out.", "source": "text", "quote": "عن ربيعة، - يعني ابن يزيد - عن أبي إدريس"},
+    {"claim": "Umar speaks inside the narrated scene, but the saying the report carries is the Prophet's, whose words end the chain.", "source": "text", "quote": "فنظرت فإذا عمر قال إني قد رأيتك جئت آنفا"}
+   ],
+   "variant_verdicts": [],
+   "corrected_reading": null, "uncertainty": "medium", "uncertainty_note": "Whether Umar's words are a second saying under ruling 9 is not settled by the rulings."},
+  {"id": "cr1-32f742", "decision": "refer_to_human", "question": "Ruling 9 (narrated encounter): the story has several speakers (Hafsa, Mu'awiya, Habib, and Ibn Umar himself). Whether any of them is a last link is not ruled. The routes up to Ibn Umar are settled and given as corrected_reading.",
+   "reasons": [
+    {"claim": "The first route reaches Ibn Umar through Salim, and the second through Ikrima b. Khalid; both readers end both routes at Ibn Umar.", "source": "text", "quote": "عن سالم، عن ابن عمر"},
+    {"claim": "The second isnad begins with the words quoted here and has no named head of its own to keep, so it starts at Ibn Tawus.", "source": "text", "quote": "قال وأخبرني ابن طاوس"},
+    {"claim": "Hafsa speaks inside the story; a literal reading of ruling 9 could make her the last link, which neither reader considered.", "source": "text", "quote": "فقالت الحق فإنهم ينتظرونك"},
+    {"claim": "Mu'awiya and Habib also speak inside the story, so the number of speakers makes the ruling 9 question wider than one saying.", "source": "text", "quote": "فلنحن أحق به منه ومن أبيه"}
+   ],
+   "variant_verdicts": [],
+   "corrected_reading": {"id": "cr1-32f742", "status": "read", "groups": [
+     {"levels": [[{"surface": "إبراهيم بن موسى", "kind": "narrator"}], [{"surface": "هشام", "kind": "narrator"}], [{"surface": "معمر", "kind": "narrator"}], [{"surface": "الزهري", "kind": "narrator"}], [{"surface": "سالم", "kind": "narrator"}], [{"surface": "ابن عمر", "kind": "narrator", "occurrence": 1}]]},
+     {"levels": [[{"surface": "ابن طاوس", "kind": "narrator"}], [{"surface": "عكرمة بن خالد", "kind": "narrator"}], [{"surface": "ابن عمر", "kind": "narrator", "occurrence": 2}]]}
+    ], "shared_tail": null, "needs_ruling": true, "notes": ["Routes up to Ibn Umar only; speakers inside the story are left for the owner under ruling 9."], "fixes": []},
+   "uncertainty": "medium", "uncertainty_note": "The ruling 9 reading for a multi-speaker story is unclear."},
+  {"id": "cr1-2282b7", "decision": "confirm_reading", "question": null,
+   "reasons": [
+    {"claim": "The first route runs from Abu Bakr b. Abi Shayba through Ibn Ulayya, Ibn Awn, Ibrahim and al-Aswad to Umm al-Muminin.", "source": "text", "quote": "وحدثنا أبو بكر بن أبي شيبة، حدثنا ابن علية، عن ابن عون، عن إبراهيم، عن الأسود، عن أم المؤمنين"},
+    {"claim": "The second branch names no shaykh of its own; it is read as written, starting at al-Qasim, and no head is supplied from the first.", "source": "text", "quote": "وعن القاسم، عن أم المؤمنين"},
+    {"claim": "The narrator's doubt about the wording is not a link.", "source": "text", "quote": "قال أظنه قال غدا"}
+   ],
+   "variant_verdicts": [],
+   "corrected_reading": null, "uncertainty": "medium", "uncertainty_note": "If the second branch is meant to share the first branch's head, the route changes; the text does not write one."},
+  {"id": "cr1-20dcea", "decision": "confirm_reading", "question": null,
+   "reasons": [
+    {"claim": "Both readers give the same chain: al-Saduq as head, the author's father written only by relation, Sa'd b. Abd Allah, Muhammad b. al-Husayn, Abd Allah b. Abd al-Rahman al-Asamm, then the last level.", "source": "text", "quote": "فقد رويته عن أبي"},
+    {"claim": "The last level holds Abu Bakr al-Hadrami and Kulayb as two sources after the same Asamm link; a co-transmitter reading and a second-route reading give the same two routes.", "source": "text", "quote": "الأصم، عن أبي بكر"},
+    {"claim": "The second source is set off by a semicolon and no new «عن», so it shares the chain up to Asamm.", "source": "text", "quote": "و كليب"},
+    {"claim": "Reader B's needs_ruling cites rule 11, which needs a chain ending in مثله or نحوه; this report has no such ending, so the rule does not apply.", "source": "text", "quote": "الحضرميّ؛ و كليب"}
+   ],
+   "variant_verdicts": [],
+   "corrected_reading": null, "uncertainty": "medium", "uncertainty_note": "The representation of Kulayb as co-transmitter or second route is open, but both give identical routes."},
+  {"id": "cr1-8e85b2", "decision": "confirm_reading", "question": null,
+   "reasons": [
+    {"claim": "Both readers give the same main route: al-Bukhari's head, Isma'il, Malik, Abd al-Rahman, his father by relation, and Abu Sa'id al-Khudri as the last link.", "source": "text", "quote": "حدثنا إسماعيل، حدثني مالك، عن عبد الرحمن بن عبد الله بن عبد الرحمن بن أبي صعصعة، عن أبيه، عن أبي سعيد الخدري"},
+    {"claim": "The man who heard another recite is part of the story and is not a link; the chain ends at Abu Sa'id.", "source": "text", "quote": "أن رجلا، سمع رجلا، يقرأ"},
+    {"claim": "The added chain names a different head and an extra Companion for the same saying, so it is a remark about another version.", "source": "text", "quote": "زاد إسماعيل بن جعفر عن مالك"}
+   ],
+   "variant_verdicts": [
+    {"group": "A.g1", "verdict": "remark_about_another_version", "quote": "زاد إسماعيل بن جعفر عن مالك"},
+    {"group": "B.g1", "verdict": "remark_about_another_version", "quote": "زاد إسماعيل بن جعفر عن مالك"}
+   ],
+   "corrected_reading": null, "uncertainty": "low", "uncertainty_note": ""},
+  {"id": "cr1-c2e6fa", "decision": "confirm_reading", "question": null,
+   "reasons": [
+    {"claim": "Three co-transmitters at one level (Ibn Numayr, Hafs, Waki') are alternative routes, each continuing through Hisham, his father by relation, and Aisha.", "source": "text", "quote": "حدثنا أبو بكر بن أبي شيبة، حدثنا ابن نمير، وحفص، ووكيع"},
+    {"claim": "The shared tail is written once after the three names.", "source": "text", "quote": "عن هشام، عن أبيه، عن عائشة"},
+    {"claim": "The remark naming Ibn Uyayna, al-Zuhri and Anas is a like-saying remark, not a route of this saying.", "source": "text", "quote": "بمثل حديث ابن عيينة عن الزهري عن أنس"}
+   ],
+   "variant_verdicts": [
+    {"group": "A.g1", "verdict": "remark_about_another_version", "quote": "بمثل حديث ابن عيينة عن الزهري عن أنس"},
+    {"group": "B.g1", "verdict": "remark_about_another_version", "quote": "بمثل حديث ابن عيينة عن الزهري عن أنس"}
+   ],
+   "corrected_reading": null, "uncertainty": "low", "uncertainty_note": ""},
+  {"id": "cr1-4aa21d", "decision": "confirm_reading", "question": null,
+   "reasons": [
+    {"claim": "The first route runs from Muhammad b. al-Ala' through Abu Mu'awiya, al-A'mash and Isma'il b. Raja' to his father, by relation, and Abu Sa'id.", "source": "text", "quote": "حدثنا محمد بن العلاء، حدثنا أبو معاوية، حدثنا الأعمش"},
+    {"claim": "The second branch opens with Qays and names no shaykh of its own, so it is read as written and no head is supplied.", "source": "text", "quote": "وعن قيس بن مسلم، عن طارق بن شهاب"},
+    {"claim": "Abu Sa'id is the speaker of the Prophet's words inside the scene, so the chain ends at him.", "source": "text", "quote": "فقال أما هذا فقد قضى ما عليه سمعت رسول الله"}
+   ],
+   "variant_verdicts": [],
+   "corrected_reading": null, "uncertainty": "medium", "uncertainty_note": "As with the headless branch in cr1-2282b7, the second route is read as written."},
+  {"id": "cr1-c36bc2", "decision": "confirm_with_correction", "question": "Ruling 11 (working rule, not yet ruled): reviewed as if it holds, so the two Israel chains ending in مثله count as routes of this saying. If the owner rules otherwise, these two groups become variant remarks and the reading as read stands.",
+   "reasons": [
+    {"claim": "The main route runs from Abu Kurayb and Ishaq b. Mansur to Ibrahim b. Yusuf, his father by relation, Abu Ishaq, Abu Burda and al-Bara'.", "source": "text", "quote": "حدثنا أبو كريب، أخبرنا إسحاق بن منصور"},
+    {"claim": "The Thawri remark ends with no transmitter after al-Bara' and no مثله, so it is a remark about another version.", "source": "text", "quote": "وروى الثوري هذا الحديث عن أبي إسحاق عن البراء لم يذكر بينهما أحدا"},
+    {"claim": "The Shu'ba remark is a like-chain naming another transmitter and does not end in مثله, so it is a remark.", "source": "text", "quote": "وروى شعبة عن أبي إسحاق عن أبي عبيدة ورجل آخر عن البراء"},
+    {"claim": "The Israel chain ending with the Prophet and the word مثله is a fully written chain with its own transmitters, so under rule 11 it is a route of this saying.", "source": "text", "quote": "وعن أبي إسحاق عن أبي عبيدة عن عبد الله عن النبي صلى الله عليه وسلم مثله"},
+    {"claim": "The first Israel chain, written in the same sentence and joined to the second, is read as a route with it.", "source": "text", "quote": "وروى إسرائيل عن أبي إسحاق عن عبد الله بن يزيد عن البراء"}
+   ],
+   "variant_verdicts": [
+    {"group": "A.g1", "verdict": "remark_about_another_version", "quote": "وروى الثوري هذا الحديث عن أبي إسحاق عن البراء"},
+    {"group": "A.g2", "verdict": "remark_about_another_version", "quote": "وروى شعبة عن أبي إسحاق عن أبي عبيدة ورجل آخر عن البراء"},
+    {"group": "A.g3", "verdict": "route_of_this_saying", "quote": "وروى إسرائيل عن أبي إسحاق عن عبد الله بن يزيد عن البراء"},
+    {"group": "A.g4", "verdict": "route_of_this_saying", "quote": "وعن أبي إسحاق عن أبي عبيدة عن عبد الله عن النبي صلى الله عليه وسلم مثله"},
+    {"group": "B.g1", "verdict": "remark_about_another_version", "quote": "وروى الثوري هذا الحديث عن أبي إسحاق عن البراء"},
+    {"group": "B.g2", "verdict": "remark_about_another_version", "quote": "وروى شعبة عن أبي إسحاق عن أبي عبيدة ورجل آخر عن البراء"},
+    {"group": "B.g3", "verdict": "route_of_this_saying", "quote": "وروى إسرائيل عن أبي إسحاق عن عبد الله بن يزيد عن البراء"},
+    {"group": "B.g4", "verdict": "route_of_this_saying", "quote": "وعن أبي إسحاق عن أبي عبيدة عن عبد الله عن النبي صلى الله عليه وسلم مثله"}
+   ],
+   "corrected_reading": {"id": "cr1-c36bc2", "status": "read", "groups": [
+     {"levels": [[{"surface": "أبو كريب", "kind": "narrator"}], [{"surface": "إسحاق بن منصور", "kind": "narrator"}], [{"surface": "إبراهيم بن يوسف بن أبي إسحاق", "kind": "narrator"}], [{"surface": "أبيه", "kind": "relation"}], [{"surface": "أبي إسحاق", "kind": "narrator", "occurrence": 2}], [{"surface": "أبي بردة", "kind": "narrator"}], [{"surface": "البراء بن عازب", "kind": "narrator"}]]},
+     {"levels": [[{"surface": "إسرائيل", "kind": "narrator"}], [{"surface": "أبي إسحاق", "kind": "narrator", "occurrence": 5}], [{"surface": "عبد الله بن يزيد", "kind": "narrator"}], [{"surface": "البراء", "kind": "narrator", "occurrence": 4}]]},
+     {"levels": [[{"surface": "إسرائيل", "kind": "narrator"}], [{"surface": "أبي إسحاق", "kind": "narrator", "occurrence": 6}], [{"surface": "أبي عبيدة", "kind": "narrator", "occurrence": 2}], [{"surface": "عبد الله", "kind": "narrator", "occurrence": 2}]]}
+    ], "shared_tail": null, "needs_ruling": true, "notes": ["Rule 11 applied as a working rule: the Israel chains ending in مثله are routes of this saying; the Thawri and Shu'ba remarks stay variant."], "fixes": []},
+   "uncertainty": "medium", "uncertainty_note": "Rule 11 is a working rule the owner has not ruled; the Israel routes depend on it."},
+  {"id": "cr1-d8b9fb", "decision": "confirm_reading", "question": null,
+   "reasons": [
+    {"claim": "The first route runs from Zuhayr b. Harb through Yahya, Hisham, Wahb, Muhammad b. Amr b. Ata' to Ibn Abbas, with «أخبرني» read as a verb and Wahb as a link.", "source": "text", "quote": "وحدثنا زهير بن حرب، حدثنا يحيى بن سعيد"},
+    {"claim": "Wahb is named after the verb «أخبرني», so he is a link of the first route.", "source": "text", "quote": "أخبرني وهب بن كيسان"},
+    {"claim": "The second taḥwil opens a new isnad with its own head, al-Zuhri, so it is a route of its own and not a dropped head.", "source": "text", "quote": "وحدثني الزهري، عن علي بن عبد الله بن عباس"},
+    {"claim": "The third route is written with its own head, Muhammad b. Ali, and his father by relation.", "source": "text", "quote": "وحدثني محمد بن علي، عن أبيه"}
+   ],
+   "variant_verdicts": [],
+   "corrected_reading": null, "uncertainty": "low", "uncertainty_note": ""}
+ ]}

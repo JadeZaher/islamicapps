@@ -241,6 +241,8 @@ export function evaluateInvariants(params: {
   narrators: NarratorCompletenessSummary;
   timelineAndCitations: TimelineCitationsSummary;
   orphans: OrphanCheckCounts;
+  /** Agent tiers counted directly from public_chain_fix_labels; reconciled against the per-collection sums. */
+  agentTiersDirect?: { aiReviewed: number; agentVerified: number };
   minTranslationPct?: number | null;
 }): InvariantResult[] {
   const results: InvariantResult[] = [];
@@ -280,6 +282,39 @@ export function evaluateInvariants(params: {
     actual: `${badTranslationPartitions.length} mismatched collections`,
     detail: badTranslationPartitions.map((c) => c.slug).join(', ') || undefined,
   });
+
+  // Tiers are exclusive: every live chain lands in exactly one, so they must sum to the chain total.
+  const badChainTierPartitions = params.collections.filter((c) => {
+    const tierSum =
+      c.chains.checkedByRule +
+      c.chains.uncertain +
+      c.chains.readByModel +
+      c.chains.aiReviewed +
+      c.chains.agentVerified +
+      c.chains.verifiedByReviewer +
+      c.chains.otherOrNull;
+    return tierSum !== c.chains.totalLiveChains;
+  });
+  results.push({
+    name: 'chain_tier_partition',
+    passed: badChainTierPartitions.length === 0,
+    expected: '0 mismatched collections',
+    actual: `${badChainTierPartitions.length} mismatched collections`,
+    detail: badChainTierPartitions.map((c) => c.slug).join(', ') || undefined,
+  });
+
+  if (params.agentTiersDirect) {
+    const sumAiReviewed = params.collections.reduce((acc, c) => acc + c.chains.aiReviewed, 0);
+    const sumAgentVerified = params.collections.reduce((acc, c) => acc + c.chains.agentVerified, 0);
+    results.push({
+      name: 'agent_tier_reconciliation',
+      passed:
+        sumAiReviewed === params.agentTiersDirect.aiReviewed &&
+        sumAgentVerified === params.agentTiersDirect.agentVerified,
+      expected: `aiReviewed=${params.agentTiersDirect.aiReviewed}, agentVerified=${params.agentTiersDirect.agentVerified}`,
+      actual: `aiReviewed=${sumAiReviewed}, agentVerified=${sumAgentVerified}`,
+    });
+  }
 
   const sumNarratorsByAuthority = Object.values(params.narrators.byAuthority).reduce((a, b) => a + b, 0);
   results.push({
@@ -359,6 +394,7 @@ export async function runCompletenessBenchmark(args: BenchArgs): Promise<Complet
       bibWorkRows,
       editionRows,
       orphanRows,
+      agentTierRows,
     ] = await Promise.all([
       // 1. Per-collection completeness
       sqlClient`
@@ -386,20 +422,35 @@ export async function runCompletenessBenchmark(args: BenchArgs): Promise<Complet
           where t.retired_at is null and t.language = 'en'
           group by h.collection_id
         ),
-        chain_stats as (
+        chain_tiers as (
+          -- One tier per live chain, same predicate as getChainTierCoverage (src/db/queries/chain-tiers.ts):
+          -- agent_verified / ai_reviewed are refinements of read_by_model read from public_chain_fix_labels.
           select
             h.collection_id,
+            ch.hadith_id,
+            ch.structure_status,
+            case when ch.structure_status = 'read_by_model' and fl.ai_review is not null and fl.ai_disputed is null and fl.witness_match is not null then 'agent_verified'
+                 when ch.structure_status = 'read_by_model' and (fl.ai_review is not null or fl.ai_corrected is not null) and fl.ai_disputed is null then 'ai_reviewed'
+                 else ch.structure_status end as tier
+          from chains ch
+          join live_hadiths h on h.id = ch.hadith_id
+          left join public_chain_fix_labels fl on fl.chain_id = ch.id
+          where ch.retired_at is null
+        ),
+        chain_stats as (
+          select
+            collection_id,
             count(*)::int as total_chains,
-            count(distinct ch.hadith_id)::int as hadiths_with_chain,
-            count(*) filter (where ch.structure_status = 'checked_by_rule')::int as checked_by_rule,
-            count(*) filter (where ch.structure_status = 'uncertain')::int as uncertain,
-            count(*) filter (where ch.structure_status = 'read_by_model')::int as read_by_model,
-            count(*) filter (where ch.structure_status = 'ai_reviewed')::int as ai_reviewed,
-            count(*) filter (where ch.structure_status = 'agent_verified')::int as agent_verified,
-            count(*) filter (where ch.structure_status = 'verified_by_reviewer')::int as verified_by_reviewer,
+            count(distinct hadith_id)::int as hadiths_with_chain,
+            count(*) filter (where tier = 'checked_by_rule')::int as checked_by_rule,
+            count(*) filter (where tier = 'uncertain')::int as uncertain,
+            count(*) filter (where tier = 'read_by_model')::int as read_by_model,
+            count(*) filter (where tier = 'ai_reviewed')::int as ai_reviewed,
+            count(*) filter (where tier = 'agent_verified')::int as agent_verified,
+            count(*) filter (where tier = 'verified_by_reviewer')::int as verified_by_reviewer,
             count(*) filter (
-              where ch.structure_status is null
-                 or ch.structure_status not in (
+              where tier is null
+                 or tier not in (
                    'checked_by_rule',
                    'uncertain',
                    'read_by_model',
@@ -408,10 +459,8 @@ export async function runCompletenessBenchmark(args: BenchArgs): Promise<Complet
                    'verified_by_reviewer'
                  )
             )::int as other_or_null
-          from chains ch
-          join live_hadiths h on h.id = ch.hadith_id
-          where ch.retired_at is null
-          group by h.collection_id
+          from chain_tiers
+          group by collection_id
         ),
         assess_stats as (
           select
@@ -616,6 +665,20 @@ export async function runCompletenessBenchmark(args: BenchArgs): Promise<Complet
           (select count(*)::int from temporal_assertions ta left join citations c on c.id = ta.citation_id where ta.retired_at is null and c.id is null) as temporal_assertions_citation,
           (select count(*)::int from citations c left join bibliographic_works w on w.id = c.work_id where c.retired_at is null and w.id is null) as citations_work,
           (select count(*)::int from editions e left join bibliographic_works w on w.id = e.work_id where e.retired_at is null and w.id is null) as editions_work
+      `,
+
+      // 17. Agent tiers counted straight from the label view (independent of the per-collection join), for reconciliation
+      sqlClient`
+        select
+          count(*) filter (
+            where fl.ai_review is not null and fl.ai_disputed is null and fl.witness_match is not null
+          )::int as agent_verified,
+          count(*) filter (
+            where not (fl.ai_review is not null and fl.ai_disputed is null and fl.witness_match is not null)
+              and (fl.ai_review is not null or fl.ai_corrected is not null) and fl.ai_disputed is null
+          )::int as ai_reviewed
+        from public_chain_fix_labels fl
+        where fl.structure_status = 'read_by_model'
       `,
     ]);
 
@@ -887,6 +950,10 @@ export async function runCompletenessBenchmark(args: BenchArgs): Promise<Complet
       narrators,
       timelineAndCitations,
       orphans,
+      agentTiersDirect: {
+        aiReviewed: Number(agentTierRows[0]?.ai_reviewed ?? 0),
+        agentVerified: Number(agentTierRows[0]?.agent_verified ?? 0),
+      },
       minTranslationPct: args.minTranslationPct,
     });
 

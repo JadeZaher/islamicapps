@@ -876,7 +876,8 @@ export function computeStates(submissions: Submission[], reviews: Review[], appl
         lifted_holds: lifted,
         ai_review: aiReview,
         ai_disputed: aiDisputed,
-        ai_corrected: isCorrection && runs.length >= 2
+        // Only states chain_fix_decisions_ai_marks_check (0023) allows; a held correction is not yet corrected.
+        ai_corrected: isCorrection && runs.length >= 2 && ['accepted', 'confirmed', 'rejected', 'superseded'].includes(state)
           ? { corrects_fix_id: representative.corrects_fix_id!, runs: runs.map((s) => s.orchestrator_run_id).sort(), models: [...new Set(runs.map((s) => s.model_id))].sort(), at: [...runs].map((s) => s.submitted_at).sort().at(-1)! }
           : null,
         why: inDatabase && !live ? `${why} (still in the database: revert it)` : why,
