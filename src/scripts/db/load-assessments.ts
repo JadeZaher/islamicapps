@@ -12,6 +12,7 @@
  *   npx tsx --conditions=react-server src/scripts/db/load-assessments.ts --dry-run --database development
  *   npx tsx --conditions=react-server src/scripts/db/load-assessments.ts --dry-run --database production
  *   npx tsx --conditions=react-server src/scripts/db/load-assessments.ts --database development
+ *   add --only-new to insert only rows absent from the target (never updates existing rows)
  *   npx tsx --conditions=react-server src/scripts/db/load-assessments.ts --database production --confirm-production
  */
 import { createReadStream } from 'node:fs';
@@ -372,6 +373,7 @@ export async function executeLoad(argv: readonly string[]): Promise<void> {
   const dryRun = argv.includes('--dry-run');
   const onlyIdx = argv.indexOf('--only');
   const only = onlyIdx >= 0 ? argv[onlyIdx + 1] : undefined;
+  const onlyNew = argv.includes('--only-new');
   const includeHadith = !only || only === 'hadith';
   const includeNarrator = !only || only === 'narrator';
   if (!includeHadith && !includeNarrator) {
@@ -445,7 +447,7 @@ export async function executeLoad(argv: readonly string[]): Promise<void> {
       });
     }
 
-    const validHadithAssessments = plan.hadithAssessments.filter(
+    let validHadithAssessments = plan.hadithAssessments.filter(
       (h) =>
         existingHadithIds.has(h.hadithId) &&
         existingTraditionIds.has(h.traditionId) &&
@@ -453,13 +455,50 @@ export async function executeLoad(argv: readonly string[]): Promise<void> {
     );
     const skippedHadithFk = plan.hadithAssessments.length - validHadithAssessments.length;
 
-    const validNarratorAssessments = plan.narratorAssessments.filter(
+    let validNarratorAssessments = plan.narratorAssessments.filter(
       (n) =>
         existingNarratorIds.has(n.narratorId) &&
         existingTraditionIds.has(n.traditionId) &&
         (n.citationId === null || existingCitationIds.has(n.citationId)),
     );
     const skippedNarratorFk = plan.narratorAssessments.length - validNarratorAssessments.length;
+
+    // --only-new: keep only rows whose production key is absent; existing rows are never updated.
+    let skippedExistingInProduction = 0;
+    if (onlyNew) {
+      const existingHadithKeys = new Set<string>();
+      const existingNarratorAssessmentIds = new Set<string>();
+      const hadithIdsToCheck = [...new Set(validHadithAssessments.map((h) => h.hadithId))];
+      await runBatched(hadithIdsToCheck, BATCH_SIZE, async (batch) => {
+        const rows = await db
+          .select({
+            hadithId: hadithAssessments.hadithId,
+            traditionId: hadithAssessments.traditionId,
+            sourceField: hadithAssessments.sourceField,
+            ordinal: hadithAssessments.ordinal,
+          })
+          .from(hadithAssessments)
+          .where(inArray(hadithAssessments.hadithId, [...batch]));
+        for (const r of rows) existingHadithKeys.add(`${r.hadithId}|${r.traditionId}|${r.sourceField}|${r.ordinal}`);
+      });
+      const narratorIdsToCheck = validNarratorAssessments.map((n) => n.id);
+      await runBatched(narratorIdsToCheck, BATCH_SIZE, async (batch) => {
+        const rows = await db
+          .select({ id: narratorAssessments.id })
+          .from(narratorAssessments)
+          .where(inArray(narratorAssessments.id, [...batch]));
+        for (const r of rows) existingNarratorAssessmentIds.add(r.id);
+      });
+      const beforeCount = validHadithAssessments.length + validNarratorAssessments.length;
+      validHadithAssessments = validHadithAssessments.filter(
+        (h) => !existingHadithKeys.has(`${h.hadithId}|${h.traditionId}|${h.sourceField}|${h.ordinal}`),
+      );
+      validNarratorAssessments = validNarratorAssessments.filter((n) => !existingNarratorAssessmentIds.has(n.id));
+      skippedExistingInProduction = beforeCount - validHadithAssessments.length - validNarratorAssessments.length;
+      console.log(
+        `[load-assessments] --only-new: ${validHadithAssessments.length} hadith_assessments and ${validNarratorAssessments.length} narrator_assessments absent from the target (skipped ${skippedExistingInProduction} existing rows, no updates).`,
+      );
+    }
 
     const hadithNewCount = validHadithAssessments.filter((h) => !h.alreadyLoaded).length;
     const hadithAlreadyLoadedCount = validHadithAssessments.filter((h) => h.alreadyLoaded).length;
@@ -491,7 +530,7 @@ export async function executeLoad(argv: readonly string[]): Promise<void> {
 
     // 3. Upsert hadith_assessments
     await runBatched(validHadithAssessments, BATCH_SIZE, async (batch) => {
-      await db
+      const hadithInsert = db
         .insert(hadithAssessments)
         .values(
           batch.map((h) => ({
@@ -516,7 +555,12 @@ export async function executeLoad(argv: readonly string[]): Promise<void> {
             changedInDatasetVersionId: datasetVersionId,
             updatedAt: now,
           })),
-        )
+        );
+      if (onlyNew) {
+        await hadithInsert.onConflictDoNothing();
+        return;
+      }
+      await hadithInsert
         .onConflictDoUpdate({
           target: [
             hadithAssessments.hadithId,
@@ -545,7 +589,7 @@ export async function executeLoad(argv: readonly string[]): Promise<void> {
 
     // 4. Upsert narrator_assessments
     await runBatched(validNarratorAssessments, BATCH_SIZE, async (batch) => {
-      await db
+      const narratorInsert = db
         .insert(narratorAssessments)
         .values(
           batch.map((n) => ({
@@ -569,7 +613,12 @@ export async function executeLoad(argv: readonly string[]): Promise<void> {
             updatedBy: LOADER_ACTOR,
             updatedAt: now,
           })),
-        )
+        );
+      if (onlyNew) {
+        await narratorInsert.onConflictDoNothing();
+        return;
+      }
+      await narratorInsert
         .onConflictDoUpdate({
           target: narratorAssessments.id,
           set: {
@@ -589,7 +638,7 @@ export async function executeLoad(argv: readonly string[]): Promise<void> {
     });
 
     console.log(
-      `[load-assessments] Live write complete: ${validHadithAssessments.length} hadith_assessments, ${validNarratorAssessments.length} narrator_assessments upserted.`,
+      `[load-assessments] Live write complete: ${validHadithAssessments.length} hadith_assessments, ${validNarratorAssessments.length} narrator_assessments ${onlyNew ? 'inserted (--only-new, no updates)' : 'upserted'}.`,
     );
   } finally {
     await sqlClient.end({ timeout: 5 });

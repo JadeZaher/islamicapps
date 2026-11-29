@@ -97,7 +97,7 @@ export const narratorResidences = pgTable(
     ),
     check(
       'narrator_residences_role_check',
-      sql`${table.role} in ('born', 'studied', 'taught', 'qadi', 'governor', 'rihla_visit', 'died')`,
+      sql`${table.role} in ('born', 'studied', 'taught', 'qadi', 'governor', 'rihla_visit', 'died', 'resided')`,
     ),
     index('narrator_residences_narrator_id_idx').on(table.narratorId),
     index('narrator_residences_location_id_idx').on(table.locationId),

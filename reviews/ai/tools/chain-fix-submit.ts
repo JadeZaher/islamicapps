@@ -56,7 +56,7 @@ import {
 import { sha256Hex } from './specialist-lib';
 
 const USAGE = `usage: npx tsx reviews/ai/tools/chain-fix-submit.ts --envelope <envelope.json> --reports <reports.jsonl>
-         [--database production] [--store <dir>] [--check-only] [--variant-notes-supported] [--sayings-supported]
+         [--database production] [--store <dir>] [--check-only] [--variant-notes-supported] [--sayings-supported] [--retriage <fix ids file>]
 
   --envelope   ${ENVELOPE_FORMAT}: {"format", "run": {model_id, provider_runtime, run_id, started_at, finished_at,
                prompt_sha256, view}, "packet": "<packet .jsonl path>", "fixes": [{"output": <reader JSON>, "reason",
@@ -72,6 +72,9 @@ const USAGE = `usage: npx tsx reviews/ai/tools/chain-fix-submit.ts --envelope <e
   --sayings-supported
                the pipeline stores each route's saying (reader tool v3.4): a two-saying reading is no longer held for it; the page heads
                each route "Chain of the first saying" / "Chain of the second saying".
+  --retriage <file>
+               for the fix ids the file lists (one per line), a reading already recorded whose holds now differ (a lifting flag, or an earlier
+               report's chain that has changed) is recorded again as the same run's latest reading
 Exit 0: every fix recorded (or already recorded). Exit 1: nothing recorded; each line says what to correct.`;
 
 interface ReportRow {
@@ -434,7 +437,20 @@ async function main(): Promise<number> {
   const paths = storePaths(args.get('store') ?? DEFAULT_STORE);
   const knownProposals = new Set(readProposals(paths).map((proposal) => proposal.proposal_id));
   appendRecords(path.join(paths.proposals, `${String(run.run_id)}.jsonl`), proposals.filter((proposal) => !knownProposals.has(proposal.proposal_id)));
-  const known = new Set(readSubmissions(paths).map((s) => s.submission_id));
+  const knownRecords = readSubmissions(paths);
+  const known = new Set(knownRecords.map((s) => s.submission_id));
+  // --retriage: the same run's reading under a flag that changes its holds is recorded again under a new id (the run's latest reading counts).
+  if (args.has('retriage')) {
+    // Only the fixes the file lists (one fix id per line): a re-submission must never newly hold a fix already accepted.
+    const listed = new Set(readFileSync(String(args.get('retriage')), 'utf8').split(/\r?\n/).map((line) => line.trim()).filter(Boolean));
+    const holdsKey = (holds?: { code: string }[]) => (holds ?? []).map((hold) => hold.code).sort().join(',');
+    const knownHolds = new Map(knownRecords.map((s) => [s.submission_id, holdsKey(s.holds)]));
+    for (const record of records) {
+      if (listed.has(record.fix_id) && known.has(record.submission_id) && knownHolds.get(record.submission_id) !== holdsKey(record.holds)) {
+        record.submission_id = `chain-fix-submission:${sha256Hex([record.submission_id, 'retriage', holdsKey(record.holds)].join('\u001f')).slice(0, 24)}`;
+      }
+    }
+  }
   const fresh = records.filter((record) => !known.has(record.submission_id));
   for (const record of records) if (known.has(record.submission_id)) console.log(`dup  ${record.packet_item_id}: already recorded as ${record.submission_id}; nothing to do`);
   for (const runId of [...new Set(fresh.map((record) => record.orchestrator_run_id))]) {

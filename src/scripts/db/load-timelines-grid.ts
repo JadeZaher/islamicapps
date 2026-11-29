@@ -65,6 +65,7 @@ export const VALID_RESIDENCE_ROLES = new Set([
   'governor',
   'rihla_visit',
   'died',
+  'resided',
 ] as const);
 export type ResidenceRole = typeof VALID_RESIDENCE_ROLES extends Set<infer T> ? T : never;
 

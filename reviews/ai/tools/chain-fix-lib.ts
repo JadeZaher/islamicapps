@@ -98,6 +98,12 @@ export const TOOLS_FOR_FORMAT: Record<V3ShapedFormat, readonly ToolVersion[]> = 
 export const LIFTED_HOLD_CODES: Record<string, string> = {
   stored_chain_checked_by_rule: 'owner ruling 2026-11-22: the agreed reading is applied and the report leaves teacher and student lists until a reviewer confirms',
 };
+/** Holds no AI review or tool pass can clear (review_rules: not clearable; or an archive fact): a fix held only by these is listed for a person. reviews/ai/AGENTS.md §Human-only holds. */
+export const HUMAN_ONLY_HOLD_CODES: ReadonlySet<string> = new Set([
+  'inherited_source_chain_uncertain', 'inherited_name_not_in_source_chain', 'inherited_previous_report_unknown', 'inherited_from_far_report',
+  'cited_by_later_report', 'imami_single_narrator_without_source', 'needs_ruling', 'needs_ruling_faqih_route_statement', 'needs_ruling_prophet_no_transmitter',
+  'back_reference_without_previous_report', 'cannot_read_without_previous_report', 'empty_reading_unsettled_opening',
+]);
 /** The AI reviewer's prompts by version (chain-reader/reviewer); 1.0.0 is the pilot's only. */
 export const REVIEWER_PROMPTS: Record<string, string> = {
   '1.1.0': 'datasets/hadith-data/chain-reader/reviewer/prompt-reviewer-v1_1.md',
@@ -791,8 +797,10 @@ export function computeStates(submissions: Submission[], reviews: Review[], appl
         state = 'superseded';
         why = `a human reviewer confirmed another reading of this report (${[...humanConfirmed].join(', ')})`;
       } else if (isCorrection && holds.length > 0) {
-        state = 'held';
-        why = `the AI reviewer's correction is held: ${holds.join(', ')}; the reading it corrects stays`;
+        const humanOnly = holds.every((code) => HUMAN_ONLY_HOLD_CODES.has(code));
+        state = humanOnly ? 'awaiting_human' : 'held';
+        why = humanOnly ? `AI review failed to clear it: the AI reviewer's correction is held by ${holds.join(', ')}, which only a person can settle; the reading it corrects stays: listed for a person`
+          : `the AI reviewer's correction is held: ${holds.join(', ')}; the reading it corrects stays`;
       } else if (isCorrection) {
         state = runs.length >= 2 ? 'accepted' : 'awaiting_human';
         why = runs.length >= 2 ? `the AI reviewer's correction, written alike by ${runs.length} independent reviews` : 'one review wrote this correction; a second independent review must repeat it';
@@ -807,8 +815,8 @@ export function computeStates(submissions: Submission[], reviews: Review[], appl
         why = 'the AI reviewer did not confirm it and nothing the rule allows applies: listed for a person';
       } else if (ai && ai.outcome === 'keep_held' && holds.length === 0 && !inDatabase) {
         // A referral of a cleared, not yet applied reading keeps it back (pending behaves as held).
-        state = 'held';
-        why = 'held: the AI reviewer referred it to a person (referred_by_ai_reviewer)';
+        state = 'awaiting_human';
+        why = 'the AI reviewer referred it to a person (referred_by_ai_reviewer): listed for a person';
         holds.push('referred_by_ai_reviewer');
       } else if (ai && (ai.outcome === 'revert_to_stored' || (ai.outcome === 'discard_reading' && !inDatabase))) {
         state = 'set_aside_by_ai';
@@ -820,6 +828,10 @@ export function computeStates(submissions: Submission[], reviews: Review[], appl
         state = 'accepted';
         why = `the AI reviewer confirmed it and cleared its holds (${holds.join(', ')}); ${runs.length} independent readers agree`;
         aiReview = aiMark(ai);
+      } else if (holds.length > 0 && !inDatabase && holds.every((code) => HUMAN_ONLY_HOLD_CODES.has(code))) {
+        // Every hold is one no AI review can clear; re-checking the reading against production changes nothing: it waits for a person, and says so.
+        state = 'awaiting_human';
+        why = `AI review failed to clear it: ${holds.join(', ')} can only be settled by a person (reviews/ai/AGENTS.md §Human-only holds): listed for a person`;
       } else if (holds.length > 0) {
         // Held by the tool (HOLDS.md) or by an archive fact: never auto-applied, whatever the agreement; queued for a third reader or a person.
         state = 'held';

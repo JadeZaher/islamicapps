@@ -1,0 +1,2 @@
+ALTER TABLE "narrator_residences" DROP CONSTRAINT "narrator_residences_role_check";--> statement-breakpoint
+ALTER TABLE "narrator_residences" ADD CONSTRAINT "narrator_residences_role_check" CHECK ("narrator_residences"."role" in ('born', 'studied', 'taught', 'qadi', 'governor', 'rihla_visit', 'died', 'resided'));

@@ -92,3 +92,12 @@ Design, states, rules and the integration checklist: `docs/review/chain-fix-pipe
   two reviews wrote alike becomes a new fix (engine-planned, `corrects_fix_id`, one submission per review run, holds the reviewer may clear dropped):
   it is accepted without a blind reader (`ai_corrected`), the readers' fix superseded. A human decision always wins and is the only thing worded
   "verified". Invalid items go to `records/chain-fixes/review-invalid/` and change nothing. Flow test: `__tests__/chain-review.test.ts`.
+- **Human-only holds (2026-11-29).** `HUMAN_ONLY_HOLD_CODES` (`tools/chain-fix-lib.ts`): codes `review_rules` marks not clearable plus the archive's `cited_by_later_report`
+  (inherited_*, needs_ruling*, imami_single_narrator_without_source, back-reference-without-previous-report, …). A fix held only by these and not in the database is
+  `awaiting_human` ("AI review failed to clear it"), not `held`: the reviewer's `outcome()` returns `keep_held` for any non-clearable code whatever it decides, and
+  `build_held_queue_set.py` already leaves such items out, so a model pass cannot move them. Re-checking against production is the other verification: `inherited_*`
+  holds are computed from the previous report's LIVE chains (`structure_status` `checked_by_rule` / `verified_by_reviewer` only; a `read_by_model` previous report
+  lends no names, a deliberate rule), so re-submitting with `chain-fix-submit.ts --retriage <fix ids file>` yields a new hold set only when that report changed.
+  `--retriage` records the same run's reading again under a new `submission_id` (`latestByRun` takes the newest) for the listed fixes only, so a re-submission can
+  never newly hold an accepted fix. It lifted `two_sayings_not_supported` for the 17 reread-002 readings (`--sayings-supported`, owner ruling (b)); `referred_by_ai_reviewer`
+  is now `awaiting_human` too. The mirror writes `hold_codes` only for `held` (check `chain_fix_decisions_hold_codes_check`), so the codes live in `why`.

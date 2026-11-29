@@ -396,7 +396,7 @@ check('an archive hold keeps an agreed reading out of the overrides', () => {
   assert.equal(held.status, 0, held.err);
   assert.equal(cli('chain-fix-decide', ['--store', v31Store, '--overrides', v31Overrides]).status, 0);
   const [state] = (JSON.parse(readFileSync(path.join(v31Store, 'state.json'), 'utf8')) as { fixes: { state: string; holds: string[] }[] }).fixes;
-  assert.deepEqual([state.state, state.holds], ['held', ['cited_by_later_report']]);
+  assert.deepEqual([state.state, state.holds], ['awaiting_human', ['cited_by_later_report']]);
   assert.equal(gunzipSync(readFileSync(v31Overrides)).toString('utf8'), '');
 });
 
