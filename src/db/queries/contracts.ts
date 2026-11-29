@@ -121,7 +121,11 @@ export type IdentityBasis =
   | 'imam_kunya_convention'
   | 'imam_kunya_candidate'
   | 'named_in_opening_isnad'
-  | 'edition_identification';
+  | 'edition_identification'
+  | 'name_own_registry'
+  | 'same_surface_same_work'
+  | 'teacher_student_fit'
+  | 'father_of_previous';
 
 /** Narrator record authority: the lexicon, an external dataset's own record, or the Imam register (0010). */
 export type NarratorAuthority = 'rawi' | 'imami_rijal' | 'hadith_kg' | 'riwayat' | 'imam_register' | 'work_register';

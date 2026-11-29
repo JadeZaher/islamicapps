@@ -176,6 +176,10 @@ export function chainNodesJson(relations: ChainRelations, hadithIds: SQL): SQL {
       left join narrator_source_profiles p on p.narrator_id = n.id and p.retired_at is null
       where c.hadith_id = any (${hadithIds})
       group by c.mention_id
+    ),
+    -- Restricted to these reports first: joined by mention id the view's jsonb expansion runs for every model-read chain.
+    mention_kinds as materialized (
+      select k.mention_id, k.reader_kind from public_chain_fix_mention_kinds k where k.hadith_id = any (${hadithIds})
     )
     select json_agg(json_build_object(
              'node_id', l.id, 'hadith_id', l.hadith_id, 'chain_id', l.chain_id, 'branch', l.branch,
@@ -219,7 +223,7 @@ export function chainNodesJson(relations: ChainRelations, hadithIds: SQL): SQL {
     left join public_chain_fix_labels fl on fl.chain_id = l.chain_id
     left join chain_fixes cf on cf.id = fl.fix_id
     left join lateral ${readerPromptLateralSql(sql`fl.fix_id`)} rp on fl.fix_id is not null
-    left join public_chain_fix_mention_kinds mk on mk.mention_id = l.id
+    left join mention_kinds mk on mk.mention_id = l.id
     left join candidates k on k.mention_id = l.id
     where l.hadith_id = any (${hadithIds})
   )`;

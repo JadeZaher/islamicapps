@@ -170,19 +170,26 @@ const APPEARANCE_PAGE_SIZE = 25;
 export async function getNarratorAppearances(narratorId: string, request?: PageRequest): Promise<Paginated<NarratorAppearance>> {
   const window = clampPage({ pageSize: APPEARANCE_PAGE_SIZE, ...request });
   const row = await oneRow<{ counted: number; items: Row[] | null }>(sql`
-    -- Driven from the indexed base tables (narrator_id on both); the public gate is the join to public_hadiths and the
-    -- live chain, as in public_chain_links. Filtering the public views by narrator took ~20 s for an Imam (8,900 rows).
-    with named as materialized (
-      select c.mention_id as id from chain_mention_candidates c where c.narrator_id = ${narratorId} and c.retired_at is null
-      union
-      select m.id from chain_mentions m where m.narrator_id = ${narratorId} and m.retired_at is null
+    -- Index-only from narrow covering indexes (drizzle/core/0029): standing mentions, then candidate-only mentions, then per-row
+    -- lateral probes for the live chain's branch and the public report's sort key. Joined as relations, the planner hashed every
+    -- live chain and public report (1.1 s for the Imam's 10k mentions); see src/db/queries/AGENTS.md §Planner traps.
+    with standing as materialized (
+      select m.id, m.hadith_id, m.chain_id, m.position from chain_mentions m
+      where m.narrator_id = ${narratorId} and m.retired_at is null
+    ),
+    named as materialized (
+      select * from standing
+      union all
+      select m.id, m.hadith_id, m.chain_id, m.position
+      from (select distinct c.mention_id from chain_mention_candidates c where c.narrator_id = ${narratorId} and c.retired_at is null) c
+      join chain_mentions m on m.id = c.mention_id and m.retired_at is null
+      where not exists (select 1 from standing s where s.id = c.mention_id)
     ),
     ordered as materialized (
-      select m.id, m.hadith_id, ch.branch, m.position, h.collection_sort_key, h.hadith_no_int
+      select x.id, x.hadith_id, ch.branch, x.position, h.collection_sort_key, h.hadith_no_int
       from named x
-      join chain_mentions m on m.id = x.id and m.retired_at is null
-      join chains ch on ch.id = m.chain_id and ch.retired_at is null
-      join public_hadiths h on h.id = m.hadith_id
+      cross join lateral (select c.branch from chains c where c.id = x.chain_id and c.retired_at is null limit 1) ch
+      cross join lateral (select p.collection_sort_key, p.hadith_no_int from public_hadiths p where p.id = x.hadith_id limit 1) h
     ),
     page as (
       select o.* from ordered o
@@ -193,16 +200,19 @@ export async function getNarratorAppearances(narratorId: string, request?: PageR
       (select count(*)::int from (select 1 from ordered limit ${COUNT_CAP + 1}) capped) as counted,
       (select json_agg(json_build_object(
                  'hadith_id', h.id, 'tradition', t.code, 'work', col.name, 'hadith_no', h.hadith_no, 'url', h.url,
-                 'volume', h.volume, 'page_ref', h.page_ref, 'book_number', b.number, 'branch', l.branch,
-                 'position', l.position, 'surface_ar', l.surface_ar, 'name_latin', l.name_latin,
-                 'standing_basis', case when l.is_link and l.narrator_id = ${narratorId} then l.standing_basis end,
-                 'identity_withheld_reason', case when not l.is_link then l.identity_withheld_reason end,
+                 'volume', h.volume, 'page_ref', h.page_ref, 'book_number', b.number, 'branch', p.branch,
+                 'position', p.position, 'surface_ar', l.surface_ar, 'name_latin', l.name_latin,
+                 'standing_basis', case when link.id = ${narratorId} then l.extraction_method end,
+                 'identity_withheld_reason', case when link.id is null then l.identity_withheld_reason end,
                  'bases', coalesce((select json_agg(distinct c.basis) from chain_mention_candidates c
                                     where c.mention_id = l.id and c.narrator_id = ${narratorId} and c.retired_at is null), '[]'::json))
                order by p.collection_sort_key, p.hadith_no_int nulls last, p.hadith_id collate "C", p.branch, p.position)
        from page p
-       join public_chain_links l on l.id = p.id
-       join public_hadiths h on h.id = l.hadith_id
+       -- The page rows already passed the public gate in the ordered CTE; the standing-identity predicate is public_chain_links' own.
+       join chain_mentions l on l.id = p.id
+       left join narrators link on link.id = l.narrator_id and link.retired_at is null
+                               and l.resolution in ('source_index', 'human_verified', 'derived_relation_verified')
+       join hadiths h on h.id = l.hadith_id
        join collections col on col.id = h.collection_id
        join traditions t on t.id = h.tradition_id
        left join books b on b.id = h.book_id) as items

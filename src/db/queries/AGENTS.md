@@ -228,3 +228,39 @@ npx tsx --conditions=react-server src/db/queries/__tests__/timeline.test.ts   # 
 ```
 
 `--conditions=react-server` lets `server-only` load outside Next.js.
+
+## Planner traps on the public views (2026-11-29 production audit)
+
+Every public view joins `public_hadiths` (a four-table gate), so a view filtered by narrator or id can be planned as "hash the whole
+corpus first". Rules that fixed ~25 s to < 0.5 s paths; follow them for new reads:
+
+- Filter views by the report id inside the CTE, and match id lists as `= any (array(...))` / a literal array, never `in (select ...)` over a
+  CTE of unknown size (`timeline.ts` `familySources`: 7.8 s to 4 ms).
+- Never join `public_chain_fix_mention_kinds` by mention id: its jsonb expansion runs for every model-read chain. `chainNodesJson` restricts it
+  by `hadith_id` first (2.5 s to 4 ms). `public_chain_fix_labels` is fine per chain (0.8 ms); do not join it for all chains (`chain_tier_counts_live()` in 0029
+  reads its body as left joins instead).
+- Narrator reads (`getNarratorDetail`, `getNarratorAppearances`) start from `chain_mentions.narrator_id` and gate with `exists (public_hadiths)`
+  or one join to it, once; they never filter `public_chain_links` by narrator.
+- A search's matched ids are materialized once and joined to the base `hadiths` by key (they already passed the gate); joining them to
+  `public_hadiths` again made the planner repeat the join per collection.
+- Aggregates over every public chain are not computed at read time: see §Chain tier counts.
+- Small tables need statistics: `collection_rights` (34 rows) had never been analyzed, so the planner read the public gate as one row
+  and hashed the whole corpus on every gated read (`/method` 1.8 s, search 1.1 s). 0029 analyzes it; analyze any small gate table
+  after you seed it by hand (autovacuum waits for 50 changed rows).
+- Narrow covering indexes (0029) keep the hot paths index-only: `hadiths_gate_order_idx` (id + every public-gate and sort column),
+  `chains_live_branch_idx`, `chain_mentions_narrator_page_idx`, `chain_mention_candidates_narrator_page_idx`. `random_page_cost` is 4,
+  so for ~10k probes the planner still prefers hashing the table; `getNarratorAppearances` forces per-row probes with
+  `cross join lateral (... limit 1)` (Imam 6: 1.1 s / 130k blocks read to ~0.19 s, all index-only). Index-only needs a fresh
+  visibility map: vacuum after a load (`Heap Fetches` in the plan).
+- Search ids are deduplicated with `group by`, not `union` (a sort under the database collation).
+
+## Chain tier counts
+
+`/method`'s tier table reads `chain_tier_counts_current()` (drizzle/core/0029), never a TTL cache. `chain_tier_counts` holds the
+counts; `chain_tier_counts_live()` is the full computation (the former body of `chain-tiers.ts`, ~0.3 s). Statement triggers on every
+input (`chains`, `hadiths`, `collections`, `collection_rights`, `dataset_versions`, `traditions`, `chain_fixes`, `chain_fix_decisions`,
+`chain_fix_witness_matches`, `chain_fix_applications`) set `chain_tier_counts_state.stale`. `refresh_chain_tier_counts()` rebuilds when
+stale; it takes the state row `for update skip locked`, so it never waits and its snapshot includes every write that marked it stale
+(a writer still uncommitted holds the row and the rebuild is skipped). `chain-fix-apply.ts` calls it once per run; the first reader
+after any other write (a load, curation) rebuilds it, or answers live while a writer still holds the row or a load holds the data-write
+lock. Counts are therefore never stale; only the first read after a write pays the computation. A new tier input needs its trigger.

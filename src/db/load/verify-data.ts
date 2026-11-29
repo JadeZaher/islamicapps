@@ -407,6 +407,15 @@ export async function runDataChecks(sql: LoaderSql, options: DataCheckOptions = 
              where n.retired_at is null and n.authority::text = 'work_register' and p.narrator_id is null)
           as value`,
   );
+  await check(
+    'an inferred candidate (father_of_previous, name_own_registry, same_surface_same_work, teacher_student_fit) sits only on a mention with no standing identity, no label kind, not inherited, and never names a register row',
+    `select count(*) as value from chain_mention_candidates c
+       join chain_mentions m on m.id = c.mention_id join narrators n on n.id = c.narrator_id
+      where c.retired_at is null and m.retired_at is null
+        and c.basis::text in ('father_of_previous', 'name_own_registry', 'same_surface_same_work', 'teacher_student_fit')
+        and (m.narrator_id is not null or m.link_kind::text in ('anonymous', 'not_a_narrator', 'derived_relation')
+             or m.inherited_from_mention_id is not null or n.authority::text in ('work_register', 'imam_register'))`,
+  );
   // Chain fixes (0019; src/db/AGENTS.md §Chain fixes, docs/review/chain-fix-pipeline.md §Invariants).
   await check(
     'chain fixes: a live chain that names a fix reads the report\'s current Arabic',
@@ -456,10 +465,8 @@ export async function runDataChecks(sql: LoaderSql, options: DataCheckOptions = 
        and (case when d.ai_corrected is null
                  then (select count(distinct s.orchestrator_run_id) from chain_fix_submissions s where s.fix_id = d.fix_id) < 2
                       or not exists (select 1 from chain_fix_submissions s where s.fix_id = d.fix_id and s.view in ('text_only', 'text_and_context'))
-                 -- 0023: a correction two independent reviews wrote alike; no pre-existing reader run shares its fix_id (a later re-read may confirm the applied chain)
-                 else (select count(distinct s.orchestrator_run_id) from chain_fix_submissions s where s.fix_id = d.fix_id and s.corrects_fix_id is not null) < 2
-                      or exists (select 1 from chain_fix_submissions s where s.fix_id = d.fix_id and s.corrects_fix_id is null
-                                   and s.submitted_at <= (select min(c.submitted_at) from chain_fix_submissions c where c.fix_id = d.fix_id and c.corrects_fix_id is not null)) end)`,
+                 -- 0023: a correction two independent reviews wrote alike. Reader runs may share its fix_id (same planned chain, before or after): they only add evidence
+                 else (select count(distinct s.orchestrator_run_id) from chain_fix_submissions s where s.fix_id = d.fix_id and s.corrects_fix_id is not null) < 2 end)`,
   );
   await check(
     'chain fixes: in a chain a fix rewrote, an identity always has its carried candidate (a new name never invents one)',

@@ -16,3 +16,5 @@ alter system set autovacuum_max_workers = 2;              -- restart before Post
 alter system set max_wal_size = '512MB';
 alter system set jit = off;
 alter system set huge_pages = off;                        -- restart
+alter system set random_page_cost = 1.1;                -- SSD volume: index reads are near-sequential cost (2026-11-29)
+alter system set effective_io_concurrency = 200;

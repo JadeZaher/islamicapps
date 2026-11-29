@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -81,4 +82,29 @@ export const curationAudit = pgTable(
   (table) => [
     index('curation_audit_entity_idx').on(table.entityType, table.entityId, table.occurredAt.desc()),
   ],
+);
+
+/**
+ * Public chains per tradition and /method tier, kept by refresh_chain_tier_counts() (drizzle/core/0029). Statement triggers on
+ * every input table mark `chain_tier_counts_state` stale; see src/db/queries/AGENTS.md §Chain tier counts.
+ */
+export const chainTierCounts = pgTable(
+  'chain_tier_counts',
+  {
+    traditionCode: text('tradition_code').notNull(),
+    tier: text('tier').notNull(),
+    n: integer('n').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.traditionCode, table.tier] })],
+);
+
+/** One row: whether chain_tier_counts lags its inputs, and when it was last rebuilt. */
+export const chainTierCountsState = pgTable(
+  'chain_tier_counts_state',
+  {
+    singleton: boolean('singleton').primaryKey().default(true),
+    stale: boolean('stale').notNull().default(true),
+    refreshedAt: timestamp('refreshed_at', { withTimezone: true }),
+  },
+  (table) => [check('chain_tier_counts_state_singleton_check', sql`${table.singleton}`)],
 );

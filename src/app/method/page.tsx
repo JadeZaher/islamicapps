@@ -177,7 +177,7 @@ const TIER_LABEL: Record<ChainTier, string> = {
 };
 const TRADITION_LABEL: Record<string, string> = { ibadi: 'Ibadi', imami: 'Imami', sunni: 'Sunni', zaydi: 'Zaydi' };
 
-/** Chains by tier, overall and per tradition, read live from the public views (src/db/queries/chain-tiers.ts). */
+/** Chains by tier, overall and per tradition, from the write-maintained counts (src/db/queries/chain-tiers.ts). */
 async function ChainTierTable() {
   let coverage: Awaited<ReturnType<typeof getChainTierCoverage>>;
   try {

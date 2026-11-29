@@ -13,6 +13,8 @@ from pathlib import Path
 
 csv.field_size_limit(2**31 - 1)
 NAME_BASES = {"name_exact", "name_spelling_fold", "name_kunya_only"}
+# Owner rulings 2026-11-29 (inferred_identity.py): candidates only, never a standing identity, any tradition.
+INFERRED_BASES = {"father_of_previous", "name_own_registry", "same_surface_same_work", "teacher_student_fit"}
 TIER_BASES = {"source_index_confirmed_by_text", "source_hadith_kg_confirmed_by_text", "source_riwayat_confirmed_by_text",
               "imam_kunya_convention"}
 SOURCE_BASES = {"source_index", "source_index_confirmed_by_text", "source_hadith_kg", "source_hadith_kg_confirmed_by_text",
@@ -96,6 +98,11 @@ def main(directory: Path) -> int:
             fail("opening-isnad rule outside Musnad Zayd and Musnad al-Rabi, or on a non-register row", candidate["id"])
         if authority.get(candidate["narrator_id"]) == "work_register" and basis != "named_in_opening_isnad":
             fail("a work-register record named by anything but the work's own naming", candidate["id"])
+        if basis in INFERRED_BASES and (mention["narrator_id"] or mention["link_kind"] in ("anonymous", "not_a_narrator", "derived_relation")
+                                        or mention["inherited_from_mention_id"]):
+            fail("inferred candidate on a mention that has a standing identity, a label kind, or is inherited", candidate["id"])
+        if basis in INFERRED_BASES and authority.get(candidate["narrator_id"]) in ("work_register", "imam_register"):
+            fail("inferred candidate names a register row", candidate["id"])
         if basis.startswith("imam_kunya") and tradition != "tradition:imami":
             fail("Imam kunya outside an Imami report", candidate["id"])
     for mention in mentions.values():

@@ -9,6 +9,16 @@ SET maintenance_work_mem = '128MB';
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "hadiths_text_ar_normalized_trgm_idx"
   ON "hadiths" USING gin ("text_ar_normalized" gin_trgm_ops);
 
+-- 0029 covering indexes (index-only narrator appearances and search gate), built here CONCURRENTLY before the migration so its
+-- CREATE INDEX IF NOT EXISTS is a no-op on production. Built 2026-11-29: 22 MB, 46 MB, 19 MB, 6 MB.
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "chain_mentions_narrator_page_idx" ON "chain_mentions" ("narrator_id")
+  INCLUDE ("id", "hadith_id", "chain_id", "position") WHERE "retired_at" IS NULL AND "narrator_id" IS NOT NULL;
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "chain_mention_candidates_narrator_page_idx" ON "chain_mention_candidates" ("narrator_id")
+  INCLUDE ("mention_id") WHERE "retired_at" IS NULL;
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "hadiths_gate_order_idx" ON "hadiths" ("id")
+  INCLUDE ("collection_id", "tradition_id", "collection_sort_key", "hadith_no_int", "retired_at", "quality_excluded", "source_text_status", "arabic_sha256");
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "chains_live_branch_idx" ON "chains" ("id") INCLUDE ("branch") WHERE "retired_at" IS NULL;
+
 RESET maintenance_work_mem;
 
 -- Size check:

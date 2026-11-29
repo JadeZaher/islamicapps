@@ -18,6 +18,10 @@ export const IDENTITY_BASIS_LABEL: Record<IdentityBasis, string> = {
   imam_kunya_candidate: 'a kunya several Imams share; not decided',
   named_in_opening_isnad: "named by the work's own opening isnad (report No. 1)",
   edition_identification: "named by a printed edition's note on this report",
+  same_surface_same_work: 'inferred: same name in this work, every source agrees',
+  father_of_previous: 'inferred: father of the previous narrator',
+  teacher_student_fit: 'inferred: the only candidate who fits the neighbouring teacher and student',
+  name_own_registry: "inferred: the only narrator of this name in the tradition's own sources",
 };
 
 /** What set a standing (machine-reviewed) identity, from `chain_mentions.extraction_method`. */
@@ -77,6 +81,10 @@ function Shape({ basis }: { basis: IdentityBasis }) {
       return <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1" />;
     case 'name_exact':
     case 'name_spelling_fold':
+    case 'name_own_registry':
+    case 'same_surface_same_work':
+    case 'teacher_student_fit':
+    case 'father_of_previous':
       return <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1" strokeDasharray="1.8 1.35" />;
     case 'name_kunya_only':
     case 'imam_kunya_candidate':

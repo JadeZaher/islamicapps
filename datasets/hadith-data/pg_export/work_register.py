@@ -77,6 +77,8 @@ class NamedInFull:
     work: str
     surfaces: frozenset[str]
     detail: str
+    # Applies only to a mention no source claim stands on (the work's own naming fills the gap, never competes with a claim).
+    unclaimed_only: bool = False
 
 
 class WorkRegister:
@@ -89,7 +91,8 @@ class WorkRegister:
                            frozenset(fold(f) for f in entry.get("direct_first_forms", [])))
             for work, entry in self.data["compilers"].items()}
         self.named_in_full = [NamedInFull(entry["narrator_id"], entry["work"], frozenset(fold(s) for s in entry["surfaces"]),
-                                          entry["detail"]) for entry in self.data["named_in_full"]]
+                                          entry["detail"], entry.get("unclaimed_only", False))
+                              for entry in self.data["named_in_full"]]
         for compiler in self.compilers.values():
             if compiler.opening not in ("verb", "name", "fixed"):
                 raise ValueError(f"{compiler.work}: unknown opening rule {compiler.opening!r}")

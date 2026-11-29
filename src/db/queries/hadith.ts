@@ -45,7 +45,11 @@ export const PUBLIC_RELATIONS: HadithRelations = hadithRelationsFor(PUBLIC_VISIB
 /** Minimum normalized length for a trigram search (section 7.2). */
 const MIN_TRIGRAM_TERM = 3;
 
-/** The union of index-driven ID sets for a term (section 7.3), or null when no branch is usable. */
+/**
+ * The union of index-driven ID sets for a term (section 7.3), or null when no branch is usable. Every branch reads the visible
+ * relations, so these ids already passed the public gate: `listHadithPage` materializes them once and joins the base table by key,
+ * because joining them to `public_hadiths` again let the planner re-run the join once per collection (4.6 s for "prayer").
+ */
 function matchedIds(term: string, relations: HadithRelations): SQL | null {
   const branches: SQL[] = [];
   if (term.length >= MIN_TRIGRAM_TERM) {
@@ -66,7 +70,8 @@ function matchedIds(term: string, relations: HadithRelations): SQL | null {
     }
   }
   if (branches.length === 0) return null;
-  return sql.join(branches, sql` union `);
+  // `group by` dedupes by hash; `union` sorted the ids under the database collation (~90 ms of 470 for 32k English matches).
+  return sql`select id from (${sql.join(branches, sql` union all `)}) branch group by 1`;
 }
 
 /** Filter predicates on aliases `h` (hadith), `t` (tradition), `col` (collection); null means "matches nothing". */
@@ -109,12 +114,13 @@ export async function listHadithPage(
   if (predicates === null || matched === null) return paginated([], 0, window, true);
 
   const row = await oneRow<{ counted: number; items: Record<string, unknown>[] }>(sql`
-    with filtered as not materialized (
+    with ${matched ? sql`matched_ids as materialized (${matched}),` : sql``}
+    filtered as not materialized (
       select h.id, h.collection_sort_key, h.hadith_no_int
-      from ${relations.hadiths} h
+      from ${matched ? sql`hadiths` : relations.hadiths} h
       join traditions t on t.id = h.tradition_id
       join collections col on col.id = h.collection_id
-      ${matched ? sql`join (${matched}) m on m.id = h.id` : sql``}
+      ${matched ? sql`join matched_ids m on m.id = h.id` : sql``}
       where ${andAll([relations.liveHadith, ...predicates])}
     ),
     page as (

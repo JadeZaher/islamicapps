@@ -126,7 +126,11 @@ function IdentityGroupView({ group, tradition }: { group: IdentityGroup; traditi
  */
 function MentionIdentityCell({ node, tradition }: { node: ChainNode; tradition: HadithTraditionCode | null }) {
     const groups = groupCandidates(node.candidates);
-    if (groups.length === 0) return <p className="pt-1.5 type-small text-ink-muted">Not yet identified</p>;
+    if (groups.length === 0) {
+        // An unnamed transmitter or a back-reference has no one to identify; its note (WrittenName) already says so.
+        if (node.link_kind === 'anonymous' || node.link_kind === 'not_a_narrator') return null;
+        return <p className="pt-1.5 type-small text-ink-muted">Not yet identified</p>;
+    }
     const standing = node.is_link ? groups.find((group) => group.records.some((record) => record.narratorId === node.narrator_id)) : undefined;
     const persons = groups.filter((group) => !group.labelOnly && group !== standing);
     const labels = groups.filter((group) => group.labelOnly && group !== standing);

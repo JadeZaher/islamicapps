@@ -443,6 +443,13 @@ and `compiler_link`; no mention is added, so ids, positions, review units and th
   gets a work record and the basis `named_in_opening_isnad` (detail quotes the report). Musnad al-Rabiʿ: «أبو عبيدة» = Abu ʿUbayda
   Muslim b. Abi Karima al-Tamimi (rabi_0001); a source's confirmed claim on those mentions (Riwayat N0013779 «مسلم بن أيمن») is kept
   as an unconfirmed candidate (`demote_kunya_only`, detail says why).
+  **`unclaimed_only` (2026-11-29)**: an entry with it fills only a mention no source claim and no other candidate stands on; it never
+  competes with a Riwayat/hadith-kg claim (a second registry's person would show as a second identity). Used for Jabir b. Zayd al-Azdi
+  (290 Musnad al-Rabiʿ mentions) and ʿAbd Allah b. ʿAbbas (108), named in full in rabi_0001; each gets a `work_register` row
+  (`candidate_records_not_merged` lists the Riwayat and hadith-kg records for the same man; `check_projection` and `verify-data`
+  allow `named_in_opening_isnad` only on register rows). Bare «جابر» is NOT listed (Jabir b. ʿAbd Allah is also in the work).
+  Applied without a full `db:load` (which would retire `citations` that other loaders fill): `src/scripts/db/load-work-register-identities.ts`
+  (dry run by default) writes exactly the rows the export adds and refreshes facets and the network.
 
 ## Bare kunya rule (projection `2026.11.22.13`; owner ruling 2026-11-22, narrowed the same day)
 
@@ -466,3 +473,33 @@ person is chronologically possible or attested against a neighbour (`chain_chron
 to 0.59). Each of (b) and (c) withholds hundreds to thousands of right identities to catch the same ~160 wrong ones, so (a) ships.
 In the three OpenITI works the rule withholds nothing today: every bare-kunya identity there has one carrier (60 Abu Hurayra mentions in
 al-Rabiʿ, plus Abu Saʿid, Umm Salama), so the withholding case is covered by the pure rule and real claim counts (`test_identity_rules.py`).
+
+## Inferred identity (owner rulings 2026-11-29; `inferred_identity.py`)
+
+Mentions no source names ("Not yet identified" on the page) get **candidates only**: four new `mention_candidate_basis` values
+(migration `0028_inferred_candidate_bases`), never a `narrator_id`, so nothing inferred is counted as sourced, feeds a teacher/student
+pair or stands as a machine-reviewed identity. `inferred_identity.infer` runs once, after the chain-fix replay, over the finished
+mention and candidate rows; a target is a mention with no candidate, not an unnamed/back-reference/derived label, not inherited. The
+first rule that answers wins, in this order:
+
+1. **`father_of_previous`** (ruling 3): «أبيه/أبي/أبوه» takes the father of the previous mention's standing narrator (the one nearer
+   the compiler), only when exactly one record is that father: a record whose full name equals the narrator's nasab tail, else the one
+   lexicon teacher whose first components are the father's and grandfather's. Otherwise nothing.
+2. **`name_own_registry`** (ruling 1, Imami, Zaydi, Ibadi; Sunni already has the lexicon resolver): the folded written name equals the
+   name of exactly one person among the narrators that tradition's own reports already name through a source (`SOURCE_BASES`, person
+   keys, no placeholder or label record). A **two-part** name (ism + father) is used only when no other person anywhere carries it
+   (so «محمد بن الحسن» stays a candidate set). Registries are derived, not loaded: no Imami, Zaydi or Ibadi narrator registry exists
+   in the archive (`imami_rijal` has no rows; the rijal layer holds author entries, not persons).
+3. **`same_surface_same_work`** (ruling 2): at least `MIN_CLAIMED` (3) mentions of the same surface in the same work carry a source
+   claim and, within each registry, all name one person (records no bridge links are not comparable, the contest rule). A long written
+   name with a nasab must lie inside the claimed person's name (`surface_fits_name`; found: «إسماعيل ابن أبي خالد» claimed as Ibn Hurmuz).
+4. **`teacher_student_fit`** (ruling 2): the claims disagree between several lexicon people; of them exactly one is linked in the
+   lexicon's teacher lists to the neighbouring identified narrator (as his student or teacher). Inferred, labelled as such.
+
+Checks: `check_projection.py` (`INFERRED_BASES`: not on a standing, label or inherited mention, never a register row) and
+`src/db/load/verify-data.ts` (same invariant in SQL). Counts: `counts.inferred_identity`. Applied to production with
+`src/scripts/db/load-work-register-identities.ts --only-bases ...` (adds only those candidates, touches no mention, refuses a decided,
+identified or missing mention); the full `db:load` is still avoided (it would retire `citations`).
+UI follow-up (not done here, `src/app`, `src/db/queries` belong to another lane): add the four values to `IdentityBasis`
+(`contracts.ts`), `BASIS_ORDER` (`identity-groups.ts`, unknown values sort first today), `IDENTITY_BASIS_LABEL` and the mark switch
+(`BasisMark.tsx`); wording such as "inferred: same name, same work, all sources agree". Until then the page prints the raw basis string.

@@ -23,6 +23,10 @@ export const BASIS_ORDER: IdentityBasis[] = [
   'name_spelling_fold',
   'name_kunya_only',
   'imam_kunya_candidate',
+  'same_surface_same_work',
+  'father_of_previous',
+  'teacher_student_fit',
+  'name_own_registry',
 ];
 
 /** A candidate that can contest another: not a label basis and not aimed at a placeholder record. */

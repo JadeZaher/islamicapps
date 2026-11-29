@@ -707,18 +707,22 @@ const IDENTITY_BASIS_LABELS: Record<string, string> = {
   name_kunya_only: 'matched by kunya only',
 };
 
-/** Mentions of the requested reports, as public views (public) or live base tables (curator), in one CTE set. */
+/**
+ * Mentions of the requested reports, as public views (public) or live base tables (curator), in one CTE set. The ids are
+ * matched as `= any (array(...))`, an array the planner can drive an index with: as `in (select ...)` over the `requested`
+ * CTE it scanned every public mention and candidate (212k rows, ~7 s) before filtering.
+ */
 function familySources(visibility: ReadVisibility): { mentions: SQL; candidates: SQL; hadiths: SQL } {
   const relations = hadithRelationsFor(visibility);
   const hadiths = sql`select h.id, t.code::text as tradition, col.name as source_work
                       from ${relations.hadiths} h join traditions t on t.id = h.tradition_id join collections col on col.id = h.collection_id
-                      where ${relations.liveHadith} and h.id in (select hadith_id from requested)`;
+                      where ${relations.liveHadith} and h.id = any (array(select hadith_id from requested))`;
   if (!isCuratorVisibility(visibility)) {
     return {
       mentions: sql`select l.id, l.chain_id, l.hadith_id, l.branch, l.position, l.surface_ar, l.narrator_id as verified_id
-                    from public_chain_links l where l.hadith_id in (select hadith_id from requested)`,
+                    from public_chain_links l where l.hadith_id = any (array(select hadith_id from requested))`,
       candidates: sql`select c.mention_id, c.narrator_id, c.basis::text as basis
-                      from public_chain_mention_candidates c where c.hadith_id in (select hadith_id from requested)`,
+                      from public_chain_mention_candidates c where c.hadith_id = any (array(select hadith_id from requested))`,
       hadiths,
     };
   }
@@ -732,7 +736,7 @@ function familySources(visibility: ReadVisibility): { mentions: SQL; candidates:
     candidates: sql`select k.mention_id, k.narrator_id, k.basis::text as basis
                     from chain_mention_candidates k
                     join narrators n on n.id = k.narrator_id and n.retired_at is null
-                    where k.retired_at is null and k.hadith_id in (select hadith_id from requested)`,
+                    where k.retired_at is null and k.hadith_id = any (array(select hadith_id from requested))`,
     hadiths,
   };
 }

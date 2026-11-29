@@ -42,7 +42,15 @@
     {"id": "narrator:work:abu-ubayda-muslim-ibn-abi-karima", "name_ar": "أبو عبيدة مسلم بن أبي كريمة التميمي", "name_latin": "Abu ʿUbayda Muslim ibn Abi Karima al-Tamimi",
      "tradition": "Ibadi", "role": "named_in_full",
      "credited_by": "Musnad al-Rabiʿ (OpenITI 0170RabicIbnHabibAzdi.JamicSahih), report rabi_0001: «حدثني أبو عبيدة مسلم بن أبي كريمة التميمي عن جابر بن زيد الأزدي»; owner ruling 2026-11-22",
-     "candidate_records": ["narrator:riwayat:N0013779"]}
+     "candidate_records": ["narrator:riwayat:N0013779"]},
+    {"id": "narrator:work:jabir-ibn-zayd-al-azdi", "name_ar": "جابر بن زيد الأزدي", "name_latin": "Jabir ibn Zayd al-Azdi",
+     "tradition": "Ibadi", "role": "named_in_full",
+     "credited_by": "Musnad al-Rabiʿ (OpenITI 0170RabicIbnHabibAzdi.JamicSahih), report rabi_0001: «حدثني أبو عبيدة مسلم بن أبي كريمة التميمي عن جابر بن زيد الأزدي عن عبد الله بن عباس»; owner ruling 2026-11-22 (named in full by the work); applied 2026-11-29 only where no source claim stands",
+     "candidate_records": ["narrator:riwayat:N0001547", "narrator:hadith-kg:2063"]},
+    {"id": "narrator:work:abd-allah-ibn-abbas", "name_ar": "عبد الله بن عباس", "name_latin": "ʿAbd Allah ibn ʿAbbas",
+     "tradition": "Ibadi", "role": "named_in_full",
+     "credited_by": "Musnad al-Rabiʿ (OpenITI 0170RabicIbnHabibAzdi.JamicSahih), report rabi_0001: «حدثني أبو عبيدة مسلم بن أبي كريمة التميمي عن جابر بن زيد الأزدي عن عبد الله بن عباس»; owner ruling 2026-11-22 (named in full by the work); applied 2026-11-29 only where no source claim stands",
+     "candidate_records": ["narrator:riwayat:N0000600", "narrator:hadith-kg:4883"]}
   ],
   "compilers": {
     "sunni:bukhari": {"narrator_id": "narrator:work:al-bukhari", "opening": "verb", "written_forms": []},
@@ -92,7 +100,13 @@
     "imami:sahifat-al-imam-ali-al-rida": "the transmitter who carried the Sahifa to the edition is not in our data (owner to confirm)"
   },
   "named_in_full": [
-    {"narrator_id": "narrator:work:abu-ubayda-muslim-ibn-abi-karima", "work": "ibadi:musnad-rabi", "surfaces": ["أبو عبيدة", "أبي عبيدة"],
-     "detail": "rabi_0001: «حدثني أبو عبيدة مسلم بن أبي كريمة التميمي عن جابر بن زيد الأزدي»; the work names him in full"}
+    {"narrator_id": "narrator:work:abu-ubayda-muslim-ibn-abi-karima", "work": "ibadi:musnad-rabi", "surfaces": ["أبو عبيدة", "أبي عبيدة", "أبو عبيدة مسلم بن أبي كريمة التميمي"],
+     "detail": "rabi_0001: «حدثني أبو عبيدة مسلم بن أبي كريمة التميمي عن جابر بن زيد الأزدي»; the work names him in full"},
+    {"narrator_id": "narrator:work:jabir-ibn-zayd-al-azdi", "work": "ibadi:musnad-rabi", "unclaimed_only": true,
+     "surfaces": ["جابر بن زيد", "جابر بن زيد الأزدي", "جابر ابن زيد"],
+     "detail": "rabi_0001: «حدثني أبو عبيدة مسلم بن أبي كريمة التميمي عن جابر بن زيد الأزدي عن عبد الله بن عباس»; the work names him in full, and writes him «جابر بن زيد» in every later report"},
+    {"narrator_id": "narrator:work:abd-allah-ibn-abbas", "work": "ibadi:musnad-rabi", "unclaimed_only": true,
+     "surfaces": ["ابن عباس", "عبد الله بن عباس"],
+     "detail": "rabi_0001: «حدثني أبو عبيدة مسلم بن أبي كريمة التميمي عن جابر بن زيد الأزدي عن عبد الله بن عباس»; the work names him in full, and writes him «ابن عباس» in later reports"}
   ]
 }

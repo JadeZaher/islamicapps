@@ -13,6 +13,7 @@ import { FIXTURE_VERSION_ID, prepareEmptySchema } from './fixture-database';
 import { flow, runFlows } from './harness';
 import { getChainGraph } from '../isnad';
 import { getNarratorNetwork } from '../narrator';
+import { getChainTierCoverage } from '../chain-tiers';
 
 type Row = Record<string, string | null>;
 interface StructureFixture {
@@ -86,6 +87,22 @@ flow('the uncertain chain is shown as stored, with its status, reasons and the p
   const checked = await getChainGraph(data.chosen.checked_report);
   assert.ok(checked.nodes.every((node) => node.chain_structure_status === 'checked_by_rule'));
   assert.equal(structureNote(checked.nodes[0]), null, 'a checked chain carries no line');
+});
+
+flow('/method tier counts follow a chain write at once: stored counts are rebuilt, never served stale', async () => {
+  const before = await getChainTierCoverage();
+  const [stored] = await sql<{ stale: boolean }[]>`select stale from chain_tier_counts_state`;
+  assert.equal(stored.stale, false, 'the first read rebuilt the stored counts');
+  const uncertain = before.counts.all.rule_uncertain;
+  assert.ok(uncertain > 0, 'the fixture has an uncertain chain');
+  await sql`update chains set structure_status = 'checked_by_rule', structure_reasons = null
+            where id = (select id from chains where hadith_id = ${data.chosen.uncertain_report} and structure_status = 'uncertain' and retired_at is null limit 1)`;
+  const after = await getChainTierCoverage();
+  assert.equal(after.counts.all.rule_uncertain, uncertain - 1);
+  assert.equal(after.counts.all.rule_checked, before.counts.all.rule_checked + 1);
+  const [{ same }] = await sql<{ same: boolean }[]>`
+    select (select json_agg(x order by 1, 2) from chain_tier_counts x)::text = (select json_agg(y order by 1, 2) from chain_tier_counts_live() y)::text as same`;
+  assert.ok(same, 'the stored counts equal the live computation');
 });
 
 async function main(): Promise<void> {

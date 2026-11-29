@@ -40,6 +40,7 @@ from imam_kunya import ImamKunyaRegister, CONVENTIONS_PATH  # noqa: E402
 import chain_builder  # noqa: E402
 import chain_structure  # noqa: E402
 import chain_fix_projection  # noqa: E402
+import inferred_identity  # noqa: E402
 from work_register import WorkRegister  # noqa: E402
 import work_register as work_register_module  # noqa: E402
 from mention_text import PlainText, locate_mentions  # noqa: E402
@@ -1450,7 +1451,7 @@ def project(args: argparse.Namespace) -> dict:
                     claims = source_claims(hadith_id, branch, position, mention_id, surface_ar, owner, identity["dropped"],
                                            external_counts)
                     named = work_register.named_person(work, surface_ar)
-                    if named is not None:
+                    if named is not None and not (named.unclaimed_only and (claims or found)):
                         # The work names this transmitter in full (work_register.json): its own record stands; a source's
                         # confirmed claim stays beside it as an unconfirmed candidate (owner 2026-11-22, Abu Ubayda).
                         lowered = [xid.demote_kunya_only(claim, surface_ar) for claim in claims]
@@ -1595,6 +1596,19 @@ def project(args: argparse.Namespace) -> dict:
                                                                         Verbatim, chain_fix_counts, hadith_text, chain_field,
                                                                         {key: value["source_work_id"] for key, value in hadith_info.items()},
                                                                         work_register)
+    # Owner rulings 2026-11-29: inferred candidates for mentions no source names (inferred_identity.py), candidates only.
+    inferred_rows, inferred_counts, _ = inferred_identity.infer(
+        mentions, identity_rows,
+        work_of={key: value["source_work_id"] for key, value in hadith_info.items()},
+        tradition_of={key: tradition_names[value["tradition_id"]] for key, value in hadith_info.items()},
+        narrator_name={row[0]: (row[5] or row[4] or "") for row in narrators},
+        placeholder=narrator_placeholder,
+        label_like=frozenset(row[0] for row in external_profiles if row[4]),
+        person_key=person_keys.key, teacher_pairs=lexicon_pairs,
+        fold=resolver_module.narrator_fold_normalize, candidate_id=candidate_id)
+    identity_rows.extend(inferred_rows)
+    counts["inferred_identity"] = {key: dict(sorted(value.items())) for key, value in sorted(inferred_counts.items())
+                                   if key != "unresolved"}
     counts["chain_fixes"] = {"overrides": len(chain_fix_overrides), **dict(sorted(chain_fix_counts.items()))}
     counts["chain_structure"] = dict(sorted(structure_counts.items()))
     counts["compiler_heads"] = dict(sorted(compiler_counts.items()))

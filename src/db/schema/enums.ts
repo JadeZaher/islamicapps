@@ -107,6 +107,11 @@ export const mentionCandidateBasisEnum = pgEnum('mention_candidate_basis', [
   'imam_kunya_candidate',
   'named_in_opening_isnad',
   'edition_identification',
+  // Inferred, candidates only (owner rulings 2026-11-29; datasets/hadith-data/pg_export/inferred_identity.py).
+  'father_of_previous',
+  'name_own_registry',
+  'same_surface_same_work',
+  'teacher_student_fit',
 ]);
 
 /** How a chain mention's Latin name was obtained (0010; src/db/AGENTS.md §Latin names). Never an identification. */

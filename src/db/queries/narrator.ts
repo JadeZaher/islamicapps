@@ -152,13 +152,26 @@ export async function searchNarratorsTypeahead(rawTerm: string): Promise<Narrato
  * dates and places (labelled on the page; held-back values removed).
  */
 export async function getNarratorDetail(narratorId: string, mode: VerdictMode = 'public'): Promise<NarratorDetail | null> {
+  // Computed once (count and first page share it, with the sort keys). Public mode is `public_chain_links` (is_link) written against
+  // the base tables with the public gate as the join to `public_hadiths`: filtering the view by narrator hashed every mention of
+  // every report (~2.7 s for an Imam, twice).
   const linkedHadiths =
     mode === 'public'
-      ? sql`select distinct l.hadith_id from public_chain_links l where l.narrator_id = n.id and l.is_link`
-      : sql`select distinct m.hadith_id from chain_mentions m where m.narrator_id = n.id and m.retired_at is null`;
+      ? sql`select distinct m.hadith_id
+            from chain_mentions m
+            join narrators link on link.id = m.narrator_id and link.retired_at is null
+            join chains c on c.id = m.chain_id and c.retired_at is null
+            where m.narrator_id = ${narratorId} and m.retired_at is null
+              and m.resolution in ('source_index', 'human_verified', 'derived_relation_verified')`
+      : sql`select distinct m.hadith_id from chain_mentions m where m.narrator_id = ${narratorId} and m.retired_at is null`;
   const hadithRelation = mode === 'public' ? sql`public_hadiths` : sql`hadiths`;
 
   const row = await oneRow<{ detail: Record<string, unknown> }>(sql`
+    with linked as materialized (
+      select h.id as hadith_id, h.collection_sort_key, h.hadith_no_int
+      from (${linkedHadiths}) l
+      join ${hadithRelation} h on h.id = l.hadith_id ${mode === 'review' ? sql`and h.retired_at is null` : sql``}
+    )
     select json_build_object(
       'id', n.id, 'name', n.name, 'name_en', coalesce(n.name_en, n.name_latin), 'name_ar', n.name_ar,
       'authority', n.authority,
@@ -180,7 +193,7 @@ export async function getNarratorDetail(narratorId: string, mode: VerdictMode = 
         from narrator_locations nl join locations loc on loc.id = nl.location_id and loc.retired_at is null
         where nl.narrator_id = n.id and nl.retired_at is null
       ), '[]'::json),
-      'hadith_count', (select count(*)::int from (${linkedHadiths} limit ${COUNT_CAP + 1}) capped),
+      'hadith_count', (select count(*)::int from (select hadith_id from linked limit ${COUNT_CAP + 1}) capped),
       'hadiths', coalesce((
         select json_agg(json_build_object(
                  'id', h.id, 'chapter_title', h.chapter_title, 'category', h.category, 'hadith_no', h.hadith_no,
@@ -188,9 +201,8 @@ export async function getNarratorDetail(narratorId: string, mode: VerdictMode = 
                  'assessments', ${hadithAssessmentsJson(sql`h.id`)})
                order by h.collection_sort_key, h.hadith_no_int nulls last, h.id)
         from (
-          select h.id from ${hadithRelation} h
-          where h.id in (${linkedHadiths}) ${mode === 'review' ? sql`and h.retired_at is null` : sql``}
-          order by h.collection_sort_key, h.hadith_no_int nulls last, h.id
+          select l.hadith_id as id from linked l
+          order by l.collection_sort_key, l.hadith_no_int nulls last, l.hadith_id
           limit ${NARRATOR_HADITH_LIMIT}
         ) firsts
         join ${hadithRelation} h on h.id = firsts.id

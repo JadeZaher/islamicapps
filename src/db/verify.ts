@@ -27,18 +27,30 @@ import * as schema from './schema';
  * 0024: temporal_assertions.
  * 0025: timeline_tracks, place_snapshots, narrator_residences, narrator_affiliations, external_tradition_parallels.
  */
-const EXPECTED_TABLE_COUNT = 61;
+const EXPECTED_TABLE_COUNT = 63;
 const EXPECTED_VIEW_COUNT = 14;
 const EXPECTED_MATERIALIZED_VIEW_COUNT = 1;
 const REQUIRED_EXTENSIONS = ['pg_trgm', 'unaccent'];
 /** Indexes created by hand-written migrations, not by drizzle-kit. */
-const HAND_WRITTEN_INDEXES = ['narrator_transmissions_pair_key', 'narrator_transmissions_teacher_id_idx'];
+const HAND_WRITTEN_INDEXES = [
+  'narrator_transmissions_pair_key',
+  'narrator_transmissions_teacher_id_idx',
+  // 0029: covering indexes (INCLUDE, partial) drizzle-kit cannot declare.
+  'chain_mentions_narrator_page_idx',
+  'chain_mention_candidates_narrator_page_idx',
+  'hadiths_gate_order_idx',
+  'chains_live_branch_idx',
+];
 /** Built by src/db/ops/indexes-heavy.sql after a load; allowed but not required. */
 const OPTIONAL_INDEXES = ['hadiths_text_ar_normalized_trgm_idx'];
 const FILLFACTOR_90_TABLES = ['hadiths', 'chains', 'chain_mentions'];
 const EXPECTED_FUNCTIONS: Record<string, { securityDefiner: boolean }> = {
   refresh_publication_facets: { securityDefiner: false },
   refresh_network: { securityDefiner: true },
+  chain_tier_counts_live: { securityDefiner: false },
+  refresh_chain_tier_counts: { securityDefiner: true },
+  chain_tier_counts_current: { securityDefiner: true },
+  mark_chain_tier_counts_stale: { securityDefiner: true },
 };
 
 const failures: string[] = [];
@@ -75,10 +87,11 @@ async function main() {
     const installed = new Map(extensionRows.map((row) => [row.extname, row.extversion]));
     for (const extension of REQUIRED_EXTENSIONS) expect(installed.has(extension), `extension missing: ${extension}`);
 
-    // Relations in public.
+    // Relations in public, less those an extension owns (pg_stat_statements' views).
     const relationRows = await sql<{ relname: string; relkind: string }[]>`
       select c.relname, c.relkind from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')`;
+      where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')
+        and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e')`;
     const byKind = (kinds: string[]) => relationRows.filter((row) => kinds.includes(row.relkind)).map((row) => row.relname);
     const actualTables = byKind(['r', 'p']);
     const actualViews = byKind(['v']);

@@ -416,6 +416,8 @@ async function main(): Promise<number> {
     }
     // The teacher-student view once per batch, not per report.
     if (touched > 0 && !dryRun) console.log(`refresh_network: ${JSON.stringify(await sql`select refresh_network() as refreshed`)}`);
+    // The /method tier counts (drizzle/core/0029): the mirror and the applications marked them stale; rebuild once per run.
+    if (!dryRun) console.log(`refresh_chain_tier_counts: ${JSON.stringify(await sql`select refresh_chain_tier_counts() as refreshed`)}`);
     if (!dryRun) appendRecords(path.join(storePaths(storeRoot).applications, `${utcNow().slice(0, 10)}.jsonl`), applications);
     if (!reverting) {
       const total = plan.reduce((sum, item) => { for (const key of Object.keys(sum) as (keyof ApplicationTally)[]) sum[key] += item.tally[key]; return sum; }, emptyTally());
