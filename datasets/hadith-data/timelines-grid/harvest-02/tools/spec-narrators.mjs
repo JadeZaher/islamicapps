@@ -147,7 +147,7 @@ export const MIZZI_ENTRIES = [
     en: 'Ma\'mar ibn Rashid al-Azdi al-Huddani, Abu Urwa ibn Abi Amr al-Basri, mawla of Abd al-Salam ibn Abd al-Quddus ... he settled in Yemen.',
     affiliations: [
       { kind: 'tribe', label: 'Azd (Huddan)', note: 'Nisba al-Azdi al-Huddani.' },
-      { kind: 'mawla_of', label: 'Mawla of Abd al-Salam ibn Abd al-Quddus (himself mawla of Abd al-Rahman ibn Qays al-Azdi)', note: 'Mizzi headword; "سكن اليمن" (settled in Yemen) is recorded in the same entry but has no matching residence role.' },
+      { kind: 'mawla_of', label: 'Mawla of Abd al-Salam ibn Abd al-Quddus (himself mawla of Abd al-Rahman ibn Qays al-Azdi)', note: 'Mizzi headword; the residence statements "سكن اليمن" and "سكن صنعاء" are recorded as role=resided rows in harvest-03-resided (nr:h03:mamar-yemen:resided, nr:h03:mamar-sanaa:resided).' },
     ],
     residences: [],
   },
