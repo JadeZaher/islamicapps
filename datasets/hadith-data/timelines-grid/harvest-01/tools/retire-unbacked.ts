@@ -2,6 +2,7 @@
 // Run from repo root: npx tsx --conditions=react-server datasets/hadith-data/timelines-grid/harvest-01/tools/retire-unbacked.ts --database production --confirm-production
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { resolve } from 'node:path';
 import postgres from 'postgres';
 import { connectionOptions } from '../../../../../src/db/connection-options';
 import { resolveTargetDatabase } from '../../../../../src/db/target-database';
@@ -23,7 +24,8 @@ async function main(): Promise<void> {
   const target = resolveTargetDatabase(process.argv.slice(2), { required: true });
   const sql = postgres(target.url, connectionOptions(target.url, 2));
   const backupPath = resolve(process.cwd(), 'datasets/hadith-data/timelines-grid/harvest-01/_orig-2026-11-29/retired-db-rows' + (pass3 ? '-pass3' : pass2 ? '-pass2' : '') + '.jsonl');
-  try {
+  async function main() {
+try {
     const backup: string[] = [];
     for (const [table, id] of retired) {
       const rows = await sql.unsafe(`select * from ${table} where id = $1`, [id]);
