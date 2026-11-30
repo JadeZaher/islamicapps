@@ -194,6 +194,8 @@ export const evidenceReviewStateEnum = pgEnum('evidence_review_state', [
   'source_provided',
   'source_verified',
   'human_verified',
+  /** Publishable tier set by an agent reviewer after the citation quote verified against a checksummed source (0030). */
+  'agent_reviewed',
 ]);
 
 export const eventVerificationEnum = pgEnum('event_verification', [
@@ -201,6 +203,8 @@ export const eventVerificationEnum = pgEnum('event_verification', [
   'unverified_seed',
   'human_verified',
   'source_verified',
+  /** Publishable tier set by an agent reviewer (0030); labelled "Agent reviewed" on public pages. */
+  'agent_reviewed',
 ]);
 
 export const eventCategoryEnum = pgEnum('event_category', [

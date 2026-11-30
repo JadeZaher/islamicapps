@@ -97,7 +97,7 @@ export const historicalEvents = pgTable(
     ),
     check(
       'historical_events_publication_gate_check',
-      sql`not ${table.publicationReady} or (${table.verificationStatus} in ('human_verified', 'source_verified') and nullif(trim(${table.citationSource}), '') is not null and (nullif(trim(${table.citationLocator}), '') is not null or nullif(trim(${table.citationUrl}), '') is not null))`,
+      sql`not ${table.publicationReady} or (${table.verificationStatus}::text in ('human_verified', 'source_verified', 'agent_reviewed') and nullif(trim(${table.citationSource}), '') is not null and (nullif(trim(${table.citationLocator}), '') is not null or nullif(trim(${table.citationUrl}), '') is not null))`,
     ),
     check('historical_events_ai_review_check', sql`${table.aiReview} is null or jsonb_typeof(${table.aiReview}) = 'object'`),
     check('historical_events_human_reviews_check', sql`jsonb_typeof(${table.humanReviews}) = 'array'`),
@@ -148,10 +148,13 @@ export const narratorLocations = pgTable(
     narratorId: text('narrator_id').notNull(),
     locationId: text('location_id').notNull(),
     relation: locationRelationEnum('relation').notNull(),
+    /** Citation showing the link (0033); the public gate requires it. See src/scripts/db/context-gaps/AGENTS.md. */
+    citationId: text('citation_id'),
   },
   (table) => [
     restrictForeignKey('narrator_locations_narrator_id_fk', table.narratorId, narrators.id),
     restrictForeignKey('narrator_locations_location_id_fk', table.locationId, locations.id),
+    restrictForeignKey('narrator_locations_citation_id_fk', table.citationId, citations.id),
     uniqueIndex('narrator_locations_live_key')
       .on(table.narratorId, table.locationId, table.relation)
       .where(isLive(table.retiredAt)),

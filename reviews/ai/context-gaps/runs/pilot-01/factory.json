@@ -1,0 +1,119 @@
+{
+ "slug": "context-gaps-pilot-01",
+ "description": "context gap-fill pilot-01: 3 haiku workers, 1 sonnet verifiers",
+ "waves": [
+  {
+   "slug": "research",
+   "agents": [
+    {
+     "name": "nar-01",
+     "brief": "You are a gap-fill research worker. Your instructions are C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\BRIEF-worker.md and the source index C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\SOURCES.md: read both fully before starting.\nYour input is a batch of narrator packets, JSON lines: C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\runs\\pilot-01\\packets\\nar-01.jsonl\nUse --run pilot-01 --agent nar-01 on every gf.sh command. Work in C:\\Users\\atooz\\Programming\\experiments\\islamicapps.\nRecord facts only from quotes you found in the files; when nothing is found record no_source_found with the sources searched. Do not edit any file in the repository; the CLI is your only write path.",
+     "tools": [
+      "Bash",
+      "Read",
+      "Grep",
+      "Glob"
+     ],
+     "sdk": "claude",
+     "model": "haiku"
+    },
+    {
+     "name": "nar-02",
+     "brief": "You are a gap-fill research worker. Your instructions are C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\BRIEF-worker.md and the source index C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\SOURCES.md: read both fully before starting.\nYour input is a batch of narrator packets, JSON lines: C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\runs\\pilot-01\\packets\\nar-02.jsonl\nUse --run pilot-01 --agent nar-02 on every gf.sh command. Work in C:\\Users\\atooz\\Programming\\experiments\\islamicapps.\nRecord facts only from quotes you found in the files; when nothing is found record no_source_found with the sources searched. Do not edit any file in the repository; the CLI is your only write path.",
+     "tools": [
+      "Bash",
+      "Read",
+      "Grep",
+      "Glob"
+     ],
+     "sdk": "claude",
+     "model": "haiku"
+    },
+    {
+     "name": "topic-01",
+     "brief": "You are a gap-fill research worker. Your instructions are C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\BRIEF-worker.md and the source index C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\SOURCES.md: read both fully before starting.\nYour input is one shared place x century topic, JSON lines: C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\runs\\pilot-01\\packets\\topic-01.jsonl\nUse --run pilot-01 --agent topic-01 on every gf.sh command. Work in C:\\Users\\atooz\\Programming\\experiments\\islamicapps.\nRecord facts only from quotes you found in the files; when nothing is found record no_source_found with the sources searched. Do not edit any file in the repository; the CLI is your only write path.",
+     "tools": [
+      "Bash",
+      "Read",
+      "Grep",
+      "Glob"
+     ],
+     "sdk": "claude",
+     "model": "haiku"
+    }
+   ],
+   "max_turns": 120,
+   "max_concurrency": 6,
+   "synthesis": null
+  },
+  {
+   "slug": "verify",
+   "agents": [
+    {
+     "name": "verify-001",
+     "brief": "You are the gap-fill verifier. Your instructions are C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\BRIEF-verifier.md: read it fully first.\nRun id: pilot-01. Check every row written by these workers: nar-01,nar-02,topic-01 (list them with run-writes.ts --run pilot-01 --agents nar-01,nar-02,topic-01). Use --run pilot-01 --agent verify-001 on every gf.sh command. Work in C:\\Users\\atooz\\Programming\\experiments\\islamicapps. Do not edit any file.",
+     "tools": [
+      "Bash",
+      "Read",
+      "Grep",
+      "Glob"
+     ],
+     "sdk": "claude",
+     "model": "sonnet"
+    }
+   ],
+   "max_turns": 150,
+   "max_concurrency": 6,
+   "synthesis": null,
+   "gate": {
+    "command": {
+     "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\node_modules\\tsx\\dist\\cli.mjs",
+      "C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\src\\scripts\\db\\context-gaps\\check-run.ts",
+      "--run",
+      "pilot-01",
+      "--packets",
+      "C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\runs\\pilot-01\\packets",
+      "--out",
+      "C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\runs\\pilot-01\\check-run.json",
+      "--database",
+      "production",
+      "--confirm-production"
+     ],
+     "timeout": 900
+    }
+   }
+  },
+  {
+   "slug": "audit",
+   "agents": [
+    {
+     "name": "audit-summary",
+     "sdk": "claude",
+     "model": "haiku",
+     "tools": [
+      "Read"
+     ],
+     "brief": "Read C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\runs\\pilot-01\\check-run.json if it exists and answer in five lines: packets, fields filled vs no_source_found, missing outcomes, failing citations. Do nothing else."
+    }
+   ],
+   "max_turns": 6,
+   "gate": {
+    "command": {
+     "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\node_modules\\tsx\\dist\\cli.mjs",
+      "--conditions=react-server",
+      "C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\src\\scripts\\db\\audit-context-layers.ts",
+      "--database",
+      "production",
+      "--confirm-production"
+     ],
+     "timeout": 1200
+    }
+   },
+   "synthesis": null
+  }
+ ]
+}

@@ -25,6 +25,8 @@ const BASIS_LABELS: Record<DatumBasis, string> = {
   curated_unreviewed: 'curator entry, not yet reviewed',
   reviewed_unpublished: 'reviewed, not yet published',
   reviewed_cited: 'reviewed and cited',
+  agent_reviewed_cited: 'agent reviewed, cited',
+  estimated_bound: 'estimated from cited evidence, not a recorded date',
 };
 
 export function basisLabel(basis: DatumBasis): string {
@@ -134,6 +136,8 @@ function claimsDisagree(claims: DateClaim[]): boolean {
 }
 
 /** Combines claims into ranges: competing reports widen the range and set `competing`; nothing is resolved. */
+const recorded = (claim: DateClaim) => claim.basis !== 'estimated_bound';
+
 export function buildLifespan(claims: Array<DateClaim | null>): Lifespan {
   const present = claims.filter((claim): claim is DateClaim => claim !== null);
   const births = present.filter((claim) => claim.event === 'birth' && claim.usable);
@@ -142,7 +146,8 @@ export function buildLifespan(claims: Array<DateClaim | null>): Lifespan {
     birth: spanOf(births),
     death: spanOf(deaths),
     claims: present,
-    competing: claimsDisagree(births) || claimsDisagree(deaths),
+    // An estimated bound widens the span but is not a competing report.
+    competing: claimsDisagree(births.filter(recorded)) || claimsDisagree(deaths.filter(recorded)),
   };
 }
 
@@ -175,6 +180,7 @@ export function historyBasis(row: { verification_status: string; publication_rea
   if (row.verification_status === 'human_verified' || row.verification_status === 'source_verified') {
     return row.publication_ready ? 'reviewed_cited' : 'reviewed_unpublished';
   }
+  if (row.verification_status === 'agent_reviewed') return 'agent_reviewed_cited';
   return 'curated_unreviewed';
 }
 

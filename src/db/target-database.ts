@@ -1,11 +1,12 @@
 /**
  * Which database an operator script writes (no server-only import). `--database development` reads DATABASE_URL and
  * refuses the production database; `--database production` reads DATABASE_URL_PRODUCTION and also needs the explicit
- * `--confirm-production` flag. See src/db/AGENTS.md §Operator scripts and production.
+ * `--confirm-production` flag. `--database gapfill` reads DATABASE_URL_GAPFILL: the least-privilege `gapfill_writer` role on
+ * production (no DELETE, no DDL; src/db/ops/gapfill-writer-role.sql), the only target gap-fill agents get. See src/db/AGENTS.md §Operator scripts and production.
  */
 import { config as loadEnvironment } from 'dotenv';
 
-export type TargetName = 'development' | 'production';
+export type TargetName = 'development' | 'production' | 'gapfill';
 
 export interface TargetDatabase {
   name: TargetName;
@@ -40,7 +41,13 @@ export function resolveTargetDatabase(argv: readonly string[], options: { requir
     process.env.DATABASE_URL = production;
     return { name, url: production };
   }
-  if (name !== 'development') throw new Error(`--database must be development or production, not "${name}".`);
+  if (name === 'gapfill') {
+    const gapfill = process.env.DATABASE_URL_GAPFILL?.trim();
+    if (!gapfill) throw new Error('DATABASE_URL_GAPFILL is not set (run src/db/ops/apply-gapfill-role.ts).');
+    process.env.DATABASE_URL = gapfill;
+    return { name, url: gapfill };
+  }
+  if (name !== 'development') throw new Error(`--database must be development, production or gapfill, not "${name}".`);
   const development = process.env.DATABASE_URL?.trim();
   if (!development) throw new Error('DATABASE_URL is not set.');
   if ((production && development === production) || new URL(development).pathname === '/railway') {

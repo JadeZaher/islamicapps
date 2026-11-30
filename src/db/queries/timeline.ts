@@ -52,6 +52,29 @@ export const MAX_FAMILY_REPORTS = 12;
 
 const VERIFIED_RESOLUTIONS = sql`('source_index', 'human_verified', 'derived_relation_verified')`;
 const REVIEWED_CITATION = sql`('human_verified', 'source_verified')`;
+/** Row tiers the public page accepts: person/source reviewed, or agent reviewed (0030; labelled "Agent reviewed"). */
+export const PUBLIC_ROW_STATES = sql`('human_verified', 'source_verified', 'agent_reviewed')`;
+
+/**
+ * Public citation gate for alias `alias`: reviewed by a person/source, or agent_reviewed AND quote-verified (checksummed
+ * source file, its sha256 and the quote recorded; gapfill-cli refuses to write otherwise). Mirrors the 0030 view.
+ */
+export function publicCitation(alias: string): SQL {
+  const c = sql.raw(alias);
+  return sql`(${c}.review_state in ${REVIEWED_CITATION} or (${c}.review_state = 'agent_reviewed'
+    and ${c}.source_sha256 is not null and ${c}.source_file is not null and coalesce(${c}.quote_ar, ${c}.quote_en) is not null))`;
+}
+
+/** A narrator's estimated lifespan bound (0034); public only once reviewed. */
+function estimate(bound: 'start' | 'end', review: boolean): SQL {
+  return sql`(select e.year_hijri from narrator_lifespan_estimates e where e.narrator_id = n.id and e.bound = ${bound} and e.retired_at is null
+    ${review ? sql`` : sql`and e.review_state in ${PUBLIC_ROW_STATES}`})`;
+}
+
+/** Narrator `alias.id` has a live agent/human field review for `field` (narrator_field_reviews, 0030). */
+export function fieldReviewed(alias: string, field: string): SQL {
+  return sql`exists (select 1 from narrator_field_reviews fr where fr.narrator_id = ${sql.raw(alias)}.id and fr.field = ${field} and fr.retired_at is null)`;
+}
 
 let epochTableSeen: { available: boolean; checkedAt: number } | undefined;
 let gridTableSeen: { available: boolean; checkedAt: number } | undefined;
@@ -90,29 +113,34 @@ function narratorFacts(audience: TimelineAudience): SQL {
            ${review ? sql`p.lexicon_grade_label` : sql`null::text`} as lexicon_generation,
            ${review ? sql`p.birth_place` : sql`null::text`} as lexicon_birth_place,
            ${review ? sql`p.death_place` : sql`null::text`} as lexicon_death_place,
-           b.death_year_hijri as bio_death, b.tabaqah_class::text as bio_tabaqah, b.geographic_region as bio_region,
+           b.death_year_hijri as bio_death, b.birth_year_hijri as bio_birth,
+           ${estimate('start', review)} as est_start, ${estimate('end', review)} as est_end, b.tabaqah_class::text as bio_tabaqah, b.geographic_region as bio_region,
            (b.narrator_id is not null and b.status = 'published' and bc.id is not null) as bio_cited,
+           (b.narrator_id is not null and b.status <> 'published' and bc.id is not null and ${fieldReviewed('n', 'dates')}) as bio_agent_reviewed,
            (select coalesce(json_agg(json_build_object('name', l.name, 'relation', nl.relation, 'location_id', l.id,
                                                        'verification_status', l.verification_status)
                                      order by nl.relation, l.name), '[]'::json)
             from narrator_locations nl
             join locations l on l.id = nl.location_id and l.retired_at is null
             where nl.narrator_id = n.id and nl.retired_at is null
-              ${review ? sql`` : sql`and l.verification_status in ${REVIEWED_CITATION}`}) as linked_places
+              ${review ? sql`` : sql`and exists (select 1 from citations lc where lc.id = nl.citation_id and lc.retired_at is null and ${publicCitation('lc')})
+                and (l.verification_status in ${PUBLIC_ROW_STATES} or ${fieldReviewed('n', 'locations')})`}) as linked_places
     from ids
     join narrators n on n.id = ids.narrator_id and n.retired_at is null
     left join narrator_lexicon_profiles p on p.narrator_id = n.id and p.retired_at is null
     left join narrator_bios b
       on b.narrator_id = n.id and b.retired_at is null
-     ${review ? sql`` : sql`and b.status = 'published' and exists (
-           select 1 from citations pc where pc.id = b.citation_id and pc.retired_at is null and pc.review_state in ${REVIEWED_CITATION})`}
-    left join citations bc on bc.id = b.citation_id and bc.retired_at is null and bc.review_state in ${REVIEWED_CITATION}`;
+     ${review ? sql`` : sql`and ((b.status = 'published' and exists (
+           select 1 from citations pc where pc.id = b.citation_id and pc.retired_at is null and pc.review_state in ${REVIEWED_CITATION}))
+       or (${fieldReviewed('n', 'dates')} and exists (
+           select 1 from citations pc where pc.id = b.citation_id and pc.retired_at is null and ${publicCitation('pc')})))`}
+    left join citations bc on bc.id = b.citation_id and bc.retired_at is null and ${publicCitation('bc')}`;
 }
 
 /** Known, drawable years of the facts (0 excluded) as one [lo, hi] window, for prefiltering eras and events. */
 const WINDOW = sql`
   select min(y) as lo, max(y) as hi
-  from facts f, lateral (values (f.lexicon_birth), (f.lexicon_death), (f.bio_death)) v(y)
+  from facts f, lateral (values (f.lexicon_birth), (f.lexicon_death), (f.bio_death), (f.bio_birth), (f.est_start), (f.est_end)) v(y)
   where y is not null and y <> 0`;
 
 function temporalAssertionsSubquery(audience: TimelineAudience, subjectColumn: 'event_id' | 'epoch_id'): SQL {
@@ -143,11 +171,11 @@ function temporalAssertionsSubquery(audience: TimelineAudience, subjectColumn: '
       ) order by ta.year_min nulls last, ta.id)
       from temporal_assertions ta
       left join citations tc on tc.id = ta.citation_id and tc.retired_at is null
-        ${review ? sql`` : sql`and tc.review_state in ${REVIEWED_CITATION}`}
+        ${review ? sql`` : sql`and ${publicCitation('tc')}`}
       left join bibliographic_works tbw on tbw.id = tc.work_id and tbw.retired_at is null
       left join editions ted on ted.id = tc.edition_id and ted.retired_at is null
       where ${col} = e.id and ta.retired_at is null
-        ${review ? sql`` : sql`and ta.review_state in ${REVIEWED_CITATION}`}
+        ${review ? sql`` : sql`and ta.review_state in ${PUBLIC_ROW_STATES}`}
     ), '[]'::json)`;
 }
 
@@ -181,7 +209,7 @@ function eventsWithin(audience: TimelineAudience, withGrid = false): SQL {
     ${withGrid ? sql`left join historical_events he on he.id = e.id and he.retired_at is null
     left join timeline_tracks tt on tt.id = he.track_id and tt.retired_at is null` : sql``}
     left join citations c on c.id = e.citation_id and c.retired_at is null
-      ${review ? sql`` : sql`and c.review_state in ${REVIEWED_CITATION}`}
+      ${review ? sql`` : sql`and ${publicCitation('c')}`}
     left join bibliographic_works bw on bw.id = c.work_id and bw.retired_at is null
     left join editions ed on ed.id = c.edition_id and ed.retired_at is null`;
 }
@@ -217,11 +245,11 @@ function narratorResidencesQuery(audience: TimelineAudience): SQL {
     join narrators n on n.id = nr.narrator_id and n.retired_at is null
     join locations l on l.id = nr.location_id and l.retired_at is null
     left join citations c on c.id = nr.citation_id and c.retired_at is null
-      ${review ? sql`` : sql`and c.review_state in ${REVIEWED_CITATION}`}
+      ${review ? sql`` : sql`and ${publicCitation('c')}`}
     left join bibliographic_works bw on bw.id = c.work_id and bw.retired_at is null
     left join editions ed on ed.id = c.edition_id and ed.retired_at is null
     where nr.retired_at is null
-      ${review ? sql`` : sql`and nr.review_state in ${REVIEWED_CITATION} and c.id is not null`}`;
+      ${review ? sql`` : sql`and nr.review_state in ${PUBLIC_ROW_STATES} and c.id is not null`}`;
 }
 
 function narratorAffiliationsQuery(audience: TimelineAudience): SQL {
@@ -242,11 +270,11 @@ function narratorAffiliationsQuery(audience: TimelineAudience): SQL {
     join ids on ids.narrator_id = na.narrator_id
     join narrators n on n.id = na.narrator_id and n.retired_at is null
     left join citations c on c.id = na.citation_id and c.retired_at is null
-      ${review ? sql`` : sql`and c.review_state in ${REVIEWED_CITATION}`}
+      ${review ? sql`` : sql`and ${publicCitation('c')}`}
     left join bibliographic_works bw on bw.id = c.work_id and bw.retired_at is null
     left join editions ed on ed.id = c.edition_id and ed.retired_at is null
     where na.retired_at is null
-      ${review ? sql`` : sql`and na.review_state in ${REVIEWED_CITATION} and c.id is not null`}`;
+      ${review ? sql`` : sql`and na.review_state in ${PUBLIC_ROW_STATES} and c.id is not null`}`;
 }
 
 function placeSnapshotsWithin(audience: TimelineAudience): SQL {
@@ -274,11 +302,11 @@ function placeSnapshotsWithin(audience: TimelineAudience): SQL {
       and (ps.year_max is null or ps.year_max >= w.lo)
       and (ps.year_min is null or ps.year_min <= w.hi)
     left join citations c on c.id = ps.citation_id and c.retired_at is null
-      ${review ? sql`` : sql`and c.review_state in ${REVIEWED_CITATION}`}
+      ${review ? sql`` : sql`and ${publicCitation('c')}`}
     left join bibliographic_works bw on bw.id = c.work_id and bw.retired_at is null
     left join editions ed on ed.id = c.edition_id and ed.retired_at is null
     where ps.retired_at is null
-      ${review ? sql`` : sql`and ps.review_state in ${REVIEWED_CITATION} and c.id is not null`}
+      ${review ? sql`` : sql`and ps.review_state in ${PUBLIC_ROW_STATES} and c.id is not null`}
       and (
         exists (select 1 from narrator_residences nr join ids on ids.narrator_id = nr.narrator_id where nr.location_id = ps.location_id and nr.retired_at is null)
         or exists (select 1 from narrator_locations nl join ids on ids.narrator_id = nl.narrator_id where nl.location_id = ps.location_id and nl.retired_at is null)
@@ -303,11 +331,11 @@ function externalParallelsForHadiths(audience: TimelineAudience): SQL {
     from external_tradition_parallels ep
     join requested r on r.hadith_id = ep.hadith_id
     left join citations c on c.id = ep.citation_id and c.retired_at is null
-      ${review ? sql`` : sql`and c.review_state in ${REVIEWED_CITATION}`}
+      ${review ? sql`` : sql`and ${publicCitation('c')}`}
     left join bibliographic_works bw on bw.id = c.work_id and bw.retired_at is null
     left join editions ed on ed.id = c.edition_id and ed.retired_at is null
     where ep.retired_at is null
-      ${review ? sql`` : sql`and ep.review_state in ${REVIEWED_CITATION} and c.id is not null`}`;
+      ${review ? sql`` : sql`and ep.review_state in ${PUBLIC_ROW_STATES} and c.id is not null`}`;
 }
 
 function epochsWithin(audience: TimelineAudience): SQL {
@@ -335,7 +363,7 @@ function epochsWithin(audience: TimelineAudience): SQL {
     from ${source} e
     join window_bounds w on w.lo is not null and (e.epoch_end is null or e.epoch_end >= w.lo) and e.epoch_start <= w.hi
     left join citations c on c.id = e.citation_id and c.retired_at is null
-      ${review ? sql`` : sql`and c.review_state in ${REVIEWED_CITATION}`}
+      ${review ? sql`` : sql`and ${publicCitation('c')}`}
     left join bibliographic_works bw on bw.id = c.work_id and bw.retired_at is null
     left join editions ed on ed.id = c.edition_id and ed.retired_at is null`;
 }
@@ -378,11 +406,11 @@ function narratorEventsFor(narratorId: string, audience: TimelineAudience): SQL 
     from narrator_events ne
     join ${eventSource} e on e.id = ne.event_id
     left join citations nc on nc.id = ne.citation_id and nc.retired_at is null
-      ${review ? sql`` : sql`and nc.review_state in ${REVIEWED_CITATION}`}
+      ${review ? sql`` : sql`and ${publicCitation('nc')}`}
     left join bibliographic_works nbw on nbw.id = nc.work_id and nbw.retired_at is null
     left join editions ned on ned.id = nc.edition_id and ned.retired_at is null
     left join citations ec on ec.id = e.citation_id and ec.retired_at is null
-      ${review ? sql`` : sql`and ec.review_state in ${REVIEWED_CITATION}`}
+      ${review ? sql`` : sql`and ${publicCitation('ec')}`}
     left join bibliographic_works ebw on ebw.id = ec.work_id and ebw.retired_at is null
     left join editions eed on eed.id = ec.edition_id and eed.retired_at is null
     where ne.narrator_id = ${narratorId} and ne.retired_at is null
@@ -413,7 +441,7 @@ interface NarratorFacts {
 
 /** Builds the claims from one facts row; each claim keeps its own basis, nothing is merged into one value. */
 function toFacts(row: Row): NarratorFacts {
-  const bioBasis: DatumBasis = row.bio_cited === true ? 'bio_cited' : 'bio_uncited';
+  const bioBasis: DatumBasis = row.bio_cited === true ? 'bio_cited' : row.bio_agent_reviewed === true ? 'agent_reviewed_cited' : 'bio_uncited';
   const linked = Array.isArray(row.linked_places) ? (row.linked_places as Row[]) : [];
   const places: Array<PlaceClaim | null> = [
     row.bio_region ? { place: String(row.bio_region), relation: 'region', basis: bioBasis, location_id: null } : null,
@@ -437,6 +465,10 @@ function toFacts(row: Row): NarratorFacts {
       yearClaim('birth', int(row.lexicon_birth), 'lexicon_uncited'),
       yearClaim('death', int(row.lexicon_death), 'lexicon_uncited'),
       yearClaim('death', int(row.bio_death), bioBasis),
+      yearClaim('birth', int(row.bio_birth), bioBasis),
+      // Estimated bounds widen the window (owner ruling 2026-11-30) and are labelled "estimated", never as recorded dates.
+      yearClaim('birth', int(row.est_start), 'estimated_bound'),
+      yearClaim('death', int(row.est_end), 'estimated_bound'),
     ]),
     generation: [generationFromTabaqahClass(textOrNull(row.bio_tabaqah), bioBasis), parseLexiconGeneration(textOrNull(row.lexicon_generation), 'lexicon_uncited')]
       .filter((claim): claim is GenerationClaim => claim !== null),

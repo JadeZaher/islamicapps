@@ -1,0 +1,107 @@
+{
+ "slug": "pilot-02",
+ "created": "2026-11-30T01:23:55Z",
+ "settings": {
+  "chunk": 2,
+  "max_attempts": 3,
+  "concurrency": 2,
+  "research_model": "haiku",
+  "verify_model": "sonnet"
+ },
+ "tasks": {
+  "nar-0001": {
+   "kind": "narrators",
+   "file": "C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\runs\\pilot-02\\packets\\nar-0001.jsonl",
+   "packets": [
+    "pkt:work:jabir-ibn-zayd-al-azdi",
+    "pkt:rawi:19",
+    "pkt:rawi:41",
+    "pkt:rawi:10511",
+    "pkt:rawi:10567",
+    "pkt:rawi:38"
+   ],
+   "status": "verified",
+   "attempts": 1,
+   "verified": true,
+   "errors": [],
+   "factory_runs": [
+    "context-gaps-pilot-02-1796001836"
+   ],
+   "cost": 0.0782,
+   "check": {
+    "fields": {
+     "lifespan": {
+      "filled": 6,
+      "no_source_found": 0,
+      "missing": 0
+     }
+    },
+    "citations": 10
+   }
+  },
+  "nar-0002": {
+   "kind": "narrators",
+   "file": "C:\\Users\\atooz\\Programming\\experiments\\islamicapps\\reviews\\ai\\context-gaps\\runs\\pilot-02\\packets\\nar-0002.jsonl",
+   "packets": [
+    "pkt:rawi:11002",
+    "pkt:rawi:11004",
+    "pkt:rawi:399",
+    "pkt:rawi:18",
+    "pkt:rawi:400"
+   ],
+   "status": "verified",
+   "attempts": 1,
+   "verified": true,
+   "errors": [],
+   "factory_runs": [
+    "context-gaps-pilot-02-1796001836"
+   ],
+   "cost": 0.1061,
+   "check": {
+    "fields": {
+     "lifespan": {
+      "filled": 5,
+      "no_source_found": 0,
+      "missing": 0
+     }
+    },
+    "citations": 10
+   }
+  }
+ },
+ "stopped": null,
+ "events": [
+  {
+   "at": "2026-11-30T01:23:55Z",
+   "kind": "created",
+   "tasks": 2,
+   "scope": "packets:pkt:work:jabir-ibn-zayd-al-azdi,pkt:rawi:19,pkt:rawi:41,pkt:rawi:10511,pkt:rawi:10567,pkt:rawi:38,pkt:rawi:11002,pkt:rawi:11004,pkt:rawi:399,pkt:rawi:18,pkt:rawi:400"
+  },
+  {
+   "at": "2026-11-30T01:23:56Z",
+   "kind": "resumed"
+  },
+  {
+   "at": "2026-11-30T01:23:56Z",
+   "kind": "chunk_started",
+   "tasks": [
+    "nar-0001",
+    "nar-0002"
+   ]
+  },
+  {
+   "at": "2026-11-30T01:30:33Z",
+   "kind": "chunk_finished",
+   "tasks": [
+    "nar-0001",
+    "nar-0002"
+   ],
+   "factory_run_id": "context-gaps-pilot-02-1796001836",
+   "limited": false
+  },
+  {
+   "at": "2026-11-30T01:30:33Z",
+   "kind": "finished"
+  }
+ ]
+}

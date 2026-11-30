@@ -4,6 +4,8 @@ import { getPublishedCommentariesForNarrator } from '@/db/queries/commentary';
 import { getTraditionConnectionsForNarrator } from '@/db/queries/comparative';
 import type { NarratorDetail } from '@/db/queries/contracts';
 import { getNarratorTimeline } from '@/db/queries/timeline';
+import { getNarratorPlaces } from '@/db/queries/narrator-places';
+import { NarratorPlaces } from './components/NarratorPlaces';
 import { requestVisibility } from '@/lib/auth/visibility';
 import { NarratorTimeline } from '@/components/timeline/NarratorTimeline';
 import { getNarratorNetwork } from '@/db/queries/narrator';
@@ -71,7 +73,7 @@ export default async function NarratorPage({ params, searchParams }: PageProps) 
     if (!narrator) notFound();
 
     // Secondary sections degrade independently: one failing query must not blank the page.
-    const [network, commentaryRows, timelineResult, connections, sourceRecordResult, appearancesResult, externalResult] = await Promise.allSettled([
+    const [network, commentaryRows, timelineResult, connections, sourceRecordResult, appearancesResult, externalResult, placesResult] = await Promise.allSettled([
         getNarratorNetwork(id),
         getPublishedCommentariesForNarrator(id),
         // Curator visibility (private preview) shows the labelled lexicon and seed data; public shows only cited data.
@@ -80,6 +82,7 @@ export default async function NarratorPage({ params, searchParams }: PageProps) 
         getNarratorSourceRecord(id),
         getNarratorAppearances(id, { page }),
         narrator.authority === 'rawi' ? getExternalLinkCandidates(id) : Promise.resolve([]),
+        requestVisibility().then((visibility) => getNarratorPlaces(id, visibility)),
     ]);
     const settled = <T,>(result: PromiseSettledResult<T>): T | undefined => {
         if (result.status === 'fulfilled') return result.value;
@@ -113,6 +116,10 @@ export default async function NarratorPage({ params, searchParams }: PageProps) 
                 lifeAndTimes={(() => {
                     const timeline = settled(timelineResult);
                     return timeline ? <NarratorTimeline timeline={timeline} /> : null;
+                })()}
+                placesDetail={(() => {
+                    const places = settled(placesResult);
+                    return places ? <NarratorPlaces places={places} /> : null;
                 })()}
                 narratorNetwork={settled(network) as NarratorClientPageProps['narratorNetwork']}
                 commentaries={(settled(commentaryRows) ?? []) as unknown as NarratorClientPageProps['commentaries']}

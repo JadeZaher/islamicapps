@@ -533,6 +533,17 @@ Production needs both `--database production` and `--confirm-production` (`targe
 `--database` explicitly. `db:migrate` and `db:verify` read `DATABASE_URL` as before (set it for the one command). The
 production flag is deliberately two words: a script never writes production because one variable was mistyped.
 
+## Gap-fill role (2026-11-29)
+
+Agents that read untrusted web/OCR text get no general production connection. `ops/gapfill-writer-role.sql` creates `gapfill_writer`
+(login, no superuser/createdb/createrole/replication, 20 connections, 120 s statement timeout): SELECT on the tables the gap-fill CLI reads,
+INSERT (and UPDATE where it upserts or reviews) only on the tables it writes, no DELETE, no TRUNCATE, no DDL, USAGE on the
+`narrator_locations.id` sequence. `ops/apply-gapfill-role.ts --database production --confirm-production` applies it, generates the
+password and writes `DATABASE_URL_GAPFILL` to `.env.local` (never printed; `--rotate` reissues). `--database gapfill` (`target-database.ts`)
+selects it; `reviews/ai/context-gaps/gf.sh` always passes it. Flow test: `scripts/db/__tests__/gapfill-role.test.ts` (`npm run test:gapfill`).
+When the CLI gains a write to a new table, add the grant to the SQL file and re-apply; the role test names what must stay refused.
+Residual: the role keeps PUBLIC's TEMP privilege and EXECUTE on any function not revoked from PUBLIC.
+
 ## Server tuning (section 2.4)
 
 `ops/railway-tuning.sql`, applied with `npx tsx src/db/ops/apply-tuning.ts --database production --confirm-production`

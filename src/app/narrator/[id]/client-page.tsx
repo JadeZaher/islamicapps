@@ -21,6 +21,8 @@ export interface NarratorClientPageProps {
     sourceRecord?: ReactNode;
     /** Server-rendered life-and-times section (dates, generation, places, eras, events); replaces the old Life block. */
     lifeAndTimes?: ReactNode;
+    /** Server-rendered places detail (residences, place links, affiliations with their explainers); on every page. */
+    placesDetail?: ReactNode;
     /** Published verdicts; shown grouped by tradition above the tabs. */
     verdicts?: NarratorVerdict[];
     narratorDetails: {
@@ -130,6 +132,7 @@ export default function NarratorClientPage({
     verdicts = [],
     sourceRecord,
     lifeAndTimes,
+    placesDetail,
     narratorNetwork,
     commentaries = [],
     traditionConnections,
@@ -235,6 +238,8 @@ export default function NarratorClientPage({
                 )}
 
                 {lifeAndTimes}
+
+                {placesDetail}
             </TabsContent>
 
             {hasNetwork && (

@@ -750,7 +750,7 @@ export function parseLoaderArgs(argv: readonly string[]): LoaderArgs {
 function resolveConnectionForScript(
   argv: readonly string[],
   dryRun: boolean,
-): { name: 'development' | 'production'; url: string } {
+): { name: 'development' | 'production' | 'gapfill'; url: string } {
   if (!dryRun) {
     return resolveTargetDatabase(argv, { required: true });
   }

@@ -1,0 +1,116 @@
+{
+ "run_id": "pilot-01b",
+ "packets": 12,
+ "fields": {
+  "dates": {
+   "filled": 10,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "residences": {
+   "filled": 9,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "locations": {
+   "filled": 9,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "affiliations": {
+   "filled": 8,
+   "no_source_found": 0,
+   "missing": 0
+  },
+  "identity": {
+   "filled": 2,
+   "no_source_found": 9,
+   "missing": 0
+  },
+  "events:world_event": {
+   "filled": 1,
+   "no_source_found": 0,
+   "missing": 0
+  },
+  "events:technological": {
+   "filled": 1,
+   "no_source_found": 0,
+   "missing": 0
+  },
+  "events:intellectual_movement": {
+   "filled": 0,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "events:demographic_shift": {
+   "filled": 1,
+   "no_source_found": 0,
+   "missing": 0
+  },
+  "events:legal_theological": {
+   "filled": 1,
+   "no_source_found": 0,
+   "missing": 0
+  },
+  "events:trade_pilgrimage": {
+   "filled": 0,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "events:social_gender_norms": {
+   "filled": 0,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "events:myths_literature_art": {
+   "filled": 1,
+   "no_source_found": 0,
+   "missing": 0
+  },
+  "events:food_agriculture_ecology": {
+   "filled": 1,
+   "no_source_found": 0,
+   "missing": 0
+  },
+  "events:economic_tensions": {
+   "filled": 0,
+   "no_source_found": 1,
+   "missing": 0
+  }
+ },
+ "missing_outcomes": [],
+ "writes": [
+  {
+   "row_table": "citations",
+   "action": "create",
+   "n": 9
+  },
+  {
+   "row_table": "entity_external_ids",
+   "action": "create",
+   "n": 2
+  },
+  {
+   "row_table": "historical_events",
+   "action": "create",
+   "n": 7
+  },
+  {
+   "row_table": "historical_events",
+   "action": "reject",
+   "n": 1
+  },
+  {
+   "row_table": "historical_events",
+   "action": "review",
+   "n": 6
+  }
+ ],
+ "citations": 9,
+ "citations_by_state": {
+  "agent_reviewed": 6,
+  "candidate_only": 3
+ },
+ "failing_citations": [],
+ "ok": true
+}

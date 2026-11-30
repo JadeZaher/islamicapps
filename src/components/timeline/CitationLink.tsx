@@ -25,6 +25,7 @@ export function CitationLink({ citation }: { citation?: TimelineCitation | null 
   if (!citation) return null;
   const label = formatCitationLabel(citation);
   const isCandidate = citation.review_state === 'candidate_only';
+  const isAgentReviewed = citation.review_state === 'agent_reviewed';
   const link = isHttpUrl(citation.url) ? (
     <a href={citation.url.trim()} target="_blank" rel="noopener noreferrer" className={styles.citationLink}>
       {label}
@@ -38,6 +39,11 @@ export function CitationLink({ citation }: { citation?: TimelineCitation | null 
     <span className={styles.citationWrap}>
       {link}
       {isCandidate && <span className={styles.candidateTag}>candidate</span>}
+      {isAgentReviewed && (
+        <span className={`${styles.candidateTag} ms-2`} data-review-tier="agent_reviewed">
+          Agent reviewed
+        </span>
+      )}
     </span>
   );
 }

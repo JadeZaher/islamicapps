@@ -69,6 +69,8 @@ export const citations = pgTable(
     sourceSha256: text('source_sha256'),
     /** Repository-relative path to the source file (0024). */
     sourceFile: text('source_file'),
+    /** Gap-fill claim metadata (0031): scope, access, inference, confidence, tradition, source_work. See src/scripts/db/context-gaps/AGENTS.md. */
+    claimMeta: jsonb('claim_meta'),
     ...pipelineBookkeeping(),
   },
   (table) => [
@@ -76,6 +78,7 @@ export const citations = pgTable(
     restrictForeignKey('citations_edition_id_fk', table.editionId, editions.id),
     check('citations_source_span_check', sql`${table.sourceSpan} is null or jsonb_typeof(${table.sourceSpan}) = 'object'`),
     check('citations_source_sha256_check', sql`${table.sourceSha256} is null or ${table.sourceSha256} ~ '^[0-9a-f]{64}$'`),
+    check('citations_claim_meta_check', sql`${table.claimMeta} is null or jsonb_typeof(${table.claimMeta}) = 'object'`),
     check('citations_source_file_check', sql`${table.sourceFile} is null or btrim(${table.sourceFile}) <> ''`),
     ...pipelineBookkeepingForeignKeys('citations', table),
   ],

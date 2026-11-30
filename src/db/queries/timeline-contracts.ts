@@ -14,7 +14,11 @@ export type DatumBasis =
   | 'seed_unverified'
   | 'curated_unreviewed'
   | 'reviewed_unpublished'
-  | 'reviewed_cited';
+  | 'reviewed_cited'
+  /** Agent reviewer re-verified the quote against a checksummed source (0030); public, labelled honestly. */
+  | 'agent_reviewed_cited'
+  /** Estimated lifespan bound from evidence (tabaqa, teachers, reports); widens the window, never a recorded date (0034). */
+  | 'estimated_bound';
 
 /** Inclusive Hijri year range; a point year has min === max. Years before the Hijra are negative (53 BH = -53). */
 export interface YearRange {
@@ -315,4 +319,46 @@ export interface ChainFamilyTimeline {
   parallels?: ExternalTraditionParallelEntry[];
   timelines_grid_available?: boolean;
   epochs_available: boolean;
+}
+
+/** Why a place (or affiliation) is attached to a narrator: the cited quote and how it was derived (0031 claim_meta). */
+export interface PlaceExplainer {
+  quote_ar: string | null;
+  quote_en: string | null;
+  citation: TimelineCitation;
+  /** direct | derived_from_nisba | derived_from_teacher_link */
+  inference: string | null;
+  /** high | medium | low | conflict */
+  confidence: string | null;
+  ocr: boolean;
+  /** Death year (AH) of the work's author, when known. */
+  work_date: number | null;
+  /** Earlier authority the work quotes, when named. */
+  quoted_authority: string | null;
+  /** OpenITI version URI, when the source is an OpenITI text. */
+  openiti_uri: string | null;
+}
+
+export interface NarratorPlaceItem {
+  kind: 'residence' | 'link' | 'affiliation';
+  id: string;
+  /** Residence role (born, resided, taught...), link relation (born/died/resided) or affiliation kind. */
+  role: string;
+  location_id: string | null;
+  place_name: string | null;
+  place_name_ar: string | null;
+  wikidata_qid: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  label: string | null;
+  year_min: number | null;
+  year_max: number | null;
+  review_state: string | null;
+  explainer: PlaceExplainer | null;
+}
+
+export interface NarratorPlaces {
+  items: NarratorPlaceItem[];
+  /** `no_source_found` outcomes for place fields, with the sources searched. */
+  searched: Array<{ field: string; sources: string[] }>;
 }

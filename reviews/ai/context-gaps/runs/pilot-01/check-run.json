@@ -1,0 +1,182 @@
+{
+ "run_id": "pilot-01",
+ "packets": 12,
+ "fields": {
+  "dates": {
+   "filled": 10,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "residences": {
+   "filled": 9,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "locations": {
+   "filled": 9,
+   "no_source_found": 1,
+   "missing": 0
+  },
+  "affiliations": {
+   "filled": 8,
+   "no_source_found": 0,
+   "missing": 0
+  },
+  "identity": {
+   "filled": 0,
+   "no_source_found": 11,
+   "missing": 0
+  },
+  "events:world_event": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:technological": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:intellectual_movement": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:demographic_shift": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:legal_theological": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:trade_pilgrimage": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:social_gender_norms": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:myths_literature_art": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:food_agriculture_ecology": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  },
+  "events:economic_tensions": {
+   "filled": 0,
+   "no_source_found": 0,
+   "missing": 1
+  }
+ },
+ "missing_outcomes": [
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:world_event",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:technological",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:intellectual_movement",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:demographic_shift",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:legal_theological",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:trade_pilgrimage",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:social_gender_norms",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:myths_literature_art",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:food_agriculture_ecology",
+  "place:location:77bc3893c0fbc9c2d2a95ce2:c1:events:economic_tensions"
+ ],
+ "writes": [
+  {
+   "row_table": "citations",
+   "action": "create",
+   "n": 37
+  },
+  {
+   "row_table": "historical_events",
+   "action": "create",
+   "n": 3
+  },
+  {
+   "row_table": "historical_events",
+   "action": "reject",
+   "n": 1
+  },
+  {
+   "row_table": "historical_events",
+   "action": "review",
+   "n": 2
+  },
+  {
+   "row_table": "narrator_affiliations",
+   "action": "create",
+   "n": 12
+  },
+  {
+   "row_table": "narrator_affiliations",
+   "action": "reject",
+   "n": 1
+  },
+  {
+   "row_table": "narrator_affiliations",
+   "action": "review",
+   "n": 11
+  },
+  {
+   "row_table": "narrator_bios",
+   "action": "create",
+   "n": 8
+  },
+  {
+   "row_table": "narrator_bios",
+   "action": "edit",
+   "n": 3
+  },
+  {
+   "row_table": "narrator_bios",
+   "action": "reject",
+   "n": 1
+  },
+  {
+   "row_table": "narrator_bios",
+   "action": "review",
+   "n": 10
+  },
+  {
+   "row_table": "narrator_field_reviews",
+   "action": "review",
+   "n": 10
+  },
+  {
+   "row_table": "narrator_locations",
+   "action": "create",
+   "n": 11
+  },
+  {
+   "row_table": "narrator_residences",
+   "action": "create",
+   "n": 14
+  },
+  {
+   "row_table": "narrator_residences",
+   "action": "reject",
+   "n": 1
+  },
+  {
+   "row_table": "narrator_residences",
+   "action": "review",
+   "n": 13
+  }
+ ],
+ "citations": 37,
+ "citations_by_state": {
+  "agent_reviewed": 33,
+  "candidate_only": 4
+ },
+ "failing_citations": [],
+ "ok": false
+}

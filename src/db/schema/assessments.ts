@@ -108,6 +108,8 @@ export const narratorBios = pgTable(
     geographicRegion: text('geographic_region'),
     deathYearHijri: integer('death_year_hijri'),
     deathYearGregorian: integer('death_year_gregorian'),
+    /** Cited birth year (0032, gap-fill); null when no source states it. */
+    birthYearHijri: integer('birth_year_hijri'),
     bioSummary: text('bio_summary'),
     provenance: text('provenance').notNull(),
     citationId: text('citation_id'),
