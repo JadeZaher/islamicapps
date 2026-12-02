@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
 import { connectionOptions } from '../../../db/connection-options';
 import { resolveTargetDatabase } from '../../../db/target-database';
+import { FAMOUS_REQUIRED_FIELDS, shallowReason } from './search-ladder';
 import { captureUrl, checkQuote, findCapture, loadManifest, sha256Hex, type ManifestEntry } from './sources';
 
 // postgres.js Sql and TransactionSql share the tagged-template + unsafe surface used here.
@@ -50,6 +51,7 @@ Citation flags (every write except outcome):
   --work-date AH (author death; auto for OpenITI)  --quoted-authority NAME (whom the late work quotes, if named)
 
 Verifier:
+  reopen --subject ID|topic:KEY --field F --reason "what a quick search found"   (retire a refuted outcome)
   review --table bios|lifespans|residences|affiliations|snapshots|events|parallels|external-ids --id ID --claim-checked [--reject --reason T]
   review --narrator N --field locations --claim-checked
     Re-verifies quote + checksum, then marks row and citation agent_reviewed (publishable, labelled "Agent reviewed").
@@ -287,6 +289,20 @@ async function cmdLinkLocation(ctx: Context): Promise<Row> {
   return { id: String(linkId), citation_id: citationId, created: !existing };
 }
 
+/** Verifier: reopen a field whose outcome a quick search refutes (retires the outcome; the field is researched again). */
+async function cmdReopen(ctx: Context): Promise<Row> {
+  const { db, flags } = ctx;
+  const subject = str(flags, 'subject', true)!;
+  const field = str(flags, 'field', true)!;
+  const reason = str(flags, 'reason', true)!;
+  const subjectId = subject.startsWith('topic:') ? subject.slice(6) : subject;
+  const reopened = await db`update context_gap_outcomes set retired_at = now(), note = coalesce(note, '') || ${` [reopened by ${ctx.agentId}: ${reason}]`}
+    where retired_at is null and field = ${field} and (subject_id = ${subjectId} or subject_id = ${`narrator:${subjectId}`}) returning id`;
+  if (reopened.length === 0) throw new CliError(`no live outcome for ${subject} ${field}`);
+  await ledger(ctx, 'context_gap_outcomes', String(reopened[0].id), 'reject', { reason, field });
+  return { reopened: reopened.length, subject, field };
+}
+
 /** A standalone citation (for estimates that combine several cited years); returns its id. */
 async function cmdCite(ctx: Context): Promise<Row> {
   const scope = oneOf(ctx.flags, 'scope', ['dates', 'lifespan', 'residences', 'locations', 'affiliations', 'events', 'snapshots', 'identity']) ?? 'lifespan';
@@ -476,12 +492,29 @@ async function cmdOutcome(ctx: Context): Promise<Row> {
   if (outcome === 'no_source_found' && searched.some((source) => /not (searched|run|read|checked)|time-?box|skipped/i.test(source))) {
     throw new CliError('no_source_found lists a source you did not search; search it, or leave the field without an outcome');
   }
+  if (outcome === 'no_source_found') {
+    // Search ladder (2026-12-01): at least MIN_WORKS distinct works before "nothing found".
+    const shallow = shallowReason(searched);
+    if (shallow) throw new CliError(`no_source_found refused: ${shallow}. Search more works (see BRIEF-worker.md ladder) or leave the field open`);
+    if (subjectKind === 'narrator' && FAMOUS_REQUIRED_FIELDS.includes(field) && (await isFamous(db, subjectId))) {
+      throw new CliError(`no_source_found refused: ${subjectId} is a Companion/Imam/register figure; ${field} is always recorded in the rijal and history works. Keep searching`);
+    }
+  }
   const id = `out:${shortHash(subjectKind, subjectId, field)}`;
   await db`insert into context_gap_outcomes (id, subject_kind, subject_id, field, outcome, row_ids, searched_sources, run_id, agent_id, note)
     values (${id}, ${subjectKind}, ${subjectId}, ${field}, ${outcome}, ${rowIds}, ${db.json(searched)}, ${ctx.runId}, ${ctx.agentId}, ${str(flags, 'note')})
     on conflict (id) do update set outcome = excluded.outcome, row_ids = excluded.row_ids, searched_sources = excluded.searched_sources,
       run_id = excluded.run_id, agent_id = excluded.agent_id, note = excluded.note, recorded_at = now(), retired_at = null`;
   return { id, subject, field, outcome };
+}
+
+/** Companions, Imams and register figures: their dates and residences are always in the sources. */
+async function isFamous(db: Db, narratorId: string): Promise<boolean> {
+  const [row] = await db`select (n.authority::text in ('imam_register', 'work_register')
+      or coalesce(p.lexicon_grade_label, '') ilike 'Comp.%' or b.tabaqah_class::text = 'SAHABA') as famous
+    from narrators n left join narrator_lexicon_profiles p on p.narrator_id = n.id and p.retired_at is null
+    left join narrator_bios b on b.narrator_id = n.id and b.retired_at is null where n.id = ${narratorId}`;
+  return row?.famous === true;
 }
 
 /** Re-checks a stored citation against its file and manifest; on success marks it agent_reviewed (person/source tiers kept). */
@@ -611,7 +644,7 @@ async function cmdFindLocation(db: Db, text: string): Promise<Row[]> {
 
 const WRITE_COMMANDS: Record<string, (ctx: Context) => Promise<Row>> = {
   bio: cmdBio, residence: cmdResidence, 'link-location': cmdLinkLocation, affiliation: cmdAffiliation, event: cmdEvent,
-  snapshot: cmdSnapshot, location: cmdLocation, 'external-id': cmdExternalId, outcome: cmdOutcome, lifespan: cmdLifespan, cite: cmdCite,
+  snapshot: cmdSnapshot, location: cmdLocation, 'external-id': cmdExternalId, outcome: cmdOutcome, lifespan: cmdLifespan, cite: cmdCite, reopen: cmdReopen,
 };
 
 /** Runs one CLI command against `db`. Writes run in a transaction; --dry-run rolls it back after validating. */

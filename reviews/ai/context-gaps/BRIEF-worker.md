@@ -1,6 +1,6 @@
 ---
 type: brief
-version: 1.4.0
+version: 1.5.0
 ---
 
 # Gap-fill worker brief
@@ -40,7 +40,7 @@ All texts are local OpenITI files. Search them with `grep -n` and read a bounded
   Ibadi works have **no jarh/ta'dil grade**: never record or infer one.
 - Zaydi: al-Hasani *Masabih*, Abu Talib *Ifada*, then Sunni rijal only as a cross-check.
 - Match a rijal entry to the narrator by full name + nisba + kunya + teachers/students or death year. If two entries
-  could fit, record `conflict` or nothing. Wikidata QID (`external-id`): only when name, death year and kunya all agree.
+  could fit, record `conflict` or nothing.
 - Grades are tradition-scoped: never copy a grade from one tradition's book onto another tradition's record.
 
 **Lifespan (estimated bounds)**: the page's window runs from the earliest possible start to the latest death. When a
@@ -62,13 +62,18 @@ create it with `location` citing Yaqut's headword entry (coordinates from a Wiki
 
 **Affiliations**: tribe / mawla / school from the rijal entry; nisba-only is `derived_from_nisba`.
 
-**Identity (Wikidata)**: one SPARQL query per narrator, e.g.
-`gf.sh sparql --query 'SELECT ?p ?pLabel ?death WHERE { ?p rdfs:label "جابر بن زيد"@ar ; wdt:P31 wd:Q5 . OPTIONAL { ?p wdt:P570 ?death } SERVICE wikibase:label { bd:serviceParam wikibase:language "ar,en". } } LIMIT 5'`.
-Record `external-id --entity narrator --id <record> --scheme wikidata --value Q…` citing the capture (`--url` it printed,
-quote the QID line) only when death year agrees; else `no_source_found` with "Wikidata SPARQL (no match / ambiguous)".
+**Identity (Wikidata)**: search by Arabic label AND alias (`skos:altLabel`), English too, e.g.
+`gf.sh sparql --query 'SELECT ?p ?pLabel ?death ?alias WHERE { ?p wdt:P31 wd:Q5 ; (rdfs:label|skos:altLabel) "علي بن أبي طالب"@ar . OPTIONAL { ?p wdt:P570 ?death } OPTIONAL { ?p skos:altLabel ?alias FILTER(lang(?alias)="ar") } SERVICE wikibase:label { bd:serviceParam wikibase:language "ar,en". } } LIMIT 10'`.
+A match needs (a) name or alias agreement, (b) death year within ±2 AH of the cited death year (convert the Wikidata
+CE date; 1 AH ≈ 622 CE, years ≈ 0.97 CE per AH), and (c) ONE more discriminator from any cited source: kunya OR nisba OR
+father's name OR tradition role (Companion, Imam, caliph). Kunya is NOT required. Wikidata labels and aliases are
+themselves evidence for (a) and (c). Record `external-id ... --value Q…` citing the capture (quote the QID line).
+`no_source_found` only when no candidate passes after label + alias + English searches (list each as searched).
 
-**Teachers/students**: only record an outcome (the archive already holds chain links); write `filled` only if you
-cite a rijal "روى عن / روى عنه" line, else `no_source_found`.
+**Teachers/students**: al-Mizzi *Tahdhib al-Kamal* is the primary source: its entry lists «روى عن» (teachers) and
+«روى عنه» (students). Read that part of the entry; cite one line for each side found. Then Ibn Hajar *Tahdhib
+al-Tahdhib* (same structure), al-Dhahabi *Siyar*; Imami: al-Najashi / al-Tusi (روى عن / له كتاب، رواه عنه). Taqrib has
+no teacher lists: it never justifies `no_source_found` here.
 
 **Topic (place × century)**: key the lookup on the place:
 1. Yaqut *Mu'jam al-Buldan*: `grep -n '^### ||| \$ <name>' <file>` then read to the next `### `.
@@ -89,6 +94,22 @@ cite a rijal "روى عن / روى عنه" line, else `no_source_found`.
 - The *Iklil* file is one book only; check its headings before citing.
 - Many OpenITI files open with a modern editor's introduction (dates like 93ه/711م, "إمام المذهب"). That is not the
   author's text: quote the author's own entry, never the introduction or footnotes (pilot-01 rejections).
+
+## Minimum search ladder before `no_source_found` (enforced: the CLI refuses fewer than 3 distinct works)
+
+Search the works in order until found; `no_source_found` needs at least three distinct works from SOURCES.md named in
+`--searched` (with what you looked for), and the CLI and gate reject anything less.
+- Sunni dates / residences / affiliations: Taqrib → Tahdhib al-Kamal → Tahdhib al-Tahdhib → Siyar → Ibn Sa'd *Tabaqat*
+  → Tarikh Baghdad / Tarikh Dimashq if present → Yaqut by the nisba's place.
+- Imami: al-Najashi → al-Tusi *Rijal* / *Fihrist* → al-Kashshi; for figures shared with Sunni works (Companions,
+  Imams, early tabi'un) also Tahdhib al-Kamal / Ibn Sa'd, labelled `--tradition Sunni` on that citation.
+- Ibadi: al-Shammakhi → al-Darjini → al-Wisyani → al-Izkawi → al-Salimi (late; record it).
+- Zaydi: al-Hasani *Masabih* → Abu Talib *Ifada* → Sunni rijal as cross-check.
+- Teachers/students: Tahdhib al-Kamal → Tahdhib al-Tahdhib → Siyar (Imami: Najashi → Tusi).
+- Identity: Wikidata label, alias, English label (each a separate search).
+- **Famous figures** (Companions, the Imams, register figures, major tabi'un): dates and residences are always in
+  these works. The CLI refuses `no_source_found` for them on dates/residences/locations: keep searching (Ibn Sa'd and
+  Siyar have long entries; read the entry, not one grep hit).
 
 ## Scope of your task
 

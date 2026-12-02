@@ -41,7 +41,7 @@ async function main(): Promise<void> {
       await run(tx, 'link-location', '--narrator', narrator, '--location', BASRA, '--relation', 'resided', '--source', MIZZI, '--quote', 'وأبو زرعة: بصري ثقة', ...RUN); // narrator_locations identity sequence
       await run(tx, 'location', '--name', 'Roletest Placeholder', '--lat', '1.5', '--lon', '2.5', '--qid', 'Q1', '--source', MIZZI, '--quote', 'وأبو زرعة: بصري ثقة', ...RUN);
       await run(tx, 'review', '--table', 'residences', '--id', String(residence.id), '--claim-checked', ...RUN); // update citations + residences + field review
-      await run(tx, 'outcome', '--subject', narrator, '--field', 'teachers_students', '--outcome', 'no_source_found', '--searched', 'role test', ...RUN);
+      await run(tx, 'outcome', '--subject', narrator, '--field', 'teachers_students', '--outcome', 'no_source_found', '--searched', 'role test: Taqrib; Tahdhib al-Kamal; Ibn Sad Tabaqat', ...RUN);
       const [{ n: ledger }] = await tx`select count(*)::int as n from context_gap_writes where run_id = 'roletest'`;
       assert.ok(ledger >= 5, `ledger rows: ${ledger}`);
 

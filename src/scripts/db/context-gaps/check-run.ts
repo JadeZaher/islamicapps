@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import postgres from 'postgres';
 import { connectionOptions } from '../../../db/connection-options';
 import { resolveTargetDatabase } from '../../../db/target-database';
+import { shallowReason } from './search-ladder';
 import { checkQuote, loadManifest } from './sources';
 
 type Row = Record<string, unknown>;
@@ -50,8 +51,11 @@ async function main(): Promise<void> {
       for (const field of fields) {
         const found = outcomeOf(isTopic ? 'topic' : 'narrator', ids, field);
         tally[field] ??= { filled: 0, no_source_found: 0, missing: 0 };
-        if (found) tally[field][found.outcome as 'filled' | 'no_source_found'] += 1;
-        else { tally[field].missing += 1; missing.push(`${ids[0]}:${field}`); }
+        // A shallow no_source_found (fewer than MIN_WORKS distinct works searched) does not close a field.
+        const shallow = found?.outcome === 'no_source_found' && shallowReason(Array.isArray(found.searched_sources) ? found.searched_sources.map(String) : []);
+        if (found && !shallow) tally[field][found.outcome as 'filled' | 'no_source_found'] += 1;
+        else if (shallow) { tally[field].missing += 1; missing.push(`${ids[0]}:${field} (shallow: ${shallow})`); }
+        else if (!found) { tally[field].missing += 1; missing.push(`${ids[0]}:${field}`); }
       }
     }
     const writes = await db`select row_table, action, count(*)::int as n from context_gap_writes where run_id = ${runId} group by 1, 2 order by 1, 2`;

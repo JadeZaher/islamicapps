@@ -96,7 +96,12 @@ async function main(): Promise<void> {
       // Flow 4: every field ends in an outcome; no_source_found must list what was searched.
       await refuses(tx, /--searched/, 'outcome', '--subject', `narrator:${JABIR}`, '--field', 'teachers_students', '--outcome', 'no_source_found', ...RUN);
       await run(tx, 'outcome', '--subject', `narrator:${JABIR}`, '--field', 'teachers_students', '--outcome', 'no_source_found',
-        '--searched', 'OpenITI Tahdhib al-Kamal; Wikidata P1066', ...RUN);
+        '--searched', 'Tahdhib al-Kamal entry 866 (no rawa an list read); Tahdhib al-Tahdhib entry 61; Siyar (Dhahabi) vol. 4', ...RUN);
+      // Search ladder (2026-12-01): two works are not enough for a negative, and a Companion's dates never end in one.
+      await refuses(tx, /need at least 3/, 'outcome', '--subject', JABIR, '--field', 'identity', '--outcome', 'no_source_found',
+        '--searched', 'Taqrib entry 865; Wikidata SPARQL label search', ...RUN);
+      await refuses(tx, /Companion\/Imam\/register figure/, 'outcome', '--subject', 'narrator:imam:1', '--field', 'residences', '--outcome', 'no_source_found',
+        '--searched', 'Taqrib; Tahdhib al-Kamal; Ibn Sad Tabaqat', ...RUN);
       const shown = await run(tx, 'show', JABIR);
       assert.equal((shown.outcomes as unknown[]).length, 1);
       const [{ n: ledgerRows }] = await tx`select count(*)::int as n from context_gap_writes where run_id = 'flowtest'`;

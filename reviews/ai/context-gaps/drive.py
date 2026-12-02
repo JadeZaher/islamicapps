@@ -127,6 +127,7 @@ def run(ledger: Ledger) -> int:
     limit_flag = ledger.dir / "USAGE_LIMIT"
     os.environ["CONDUCTION_USAGE_LIMIT_FLAG"] = str(limit_flag)
     os.environ["CONDUCTION_SUBSCRIPTION_ONLY"] = "1"
+    os.environ["CONDUCTION_STRICT_MCP"] = "1"  # workers load no user MCP servers (memory: one railway/postgres trio per worker otherwise)
     for key in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
         os.environ.pop(key, None)  # subscription login only, never API billing
     limit_flag.unlink(missing_ok=True)
