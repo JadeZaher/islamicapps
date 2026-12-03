@@ -338,9 +338,12 @@ async function cmdLifespan(ctx: Context): Promise<Row> {
   if (RELATION_BASES.has(basis) && new Set(citationIds).size < 2) {
     throw new CliError(`basis ${basis} needs two citations: (1) the relation quote (روى عن / روى عنه) and (2) the quote with that teacher's/student's death year; cite the second, then pass both ids`);
   }
-  if (basis === 'tabaqa') {
+  // The year a relation/tabaqa bound is counted from must be IN a quote, not recalled (full-03: Baqir 114, Sadiq 148 from memory).
+  if (basis === 'tabaqa' || RELATION_BASES.has(basis)) {
     const quotes = await db`select coalesce(quote_ar, '') || ' ' || coalesce(quote_en, '') as text from citations where id = any(${citationIds})`;
-    if (!quotes.some((row) => /مات|توفي|died|death/i.test(String(row.text)))) throw new CliError('basis tabaqa needs a cited quote containing the death year the bound is counted from (extend the quote to «مات سنة …»)');
+    if (!quotes.some((row) => /مات|توفي|توفى|قتل|died|death|killed/i.test(String(row.text)))) {
+      throw new CliError(`basis ${basis} needs a cited quote containing the death year the bound is counted from («مات سنة …» from that person's own entry); a year you remember is not evidence`);
+    }
   }
   const id = `ls:${shortHash(narratorId, bound)}`;
   const [existing] = await db`select review_state::text as state from narrator_lifespan_estimates where id = ${id}`;
