@@ -19,6 +19,8 @@ PYTHON = sys.executable
 PHASES = [  # slug, start args (used only when the ledger does not exist yet)
     ("full-03", ["--scope", "all", "--batch", "3", "--chunk", "4", "--concurrency", "2", "--defer", "teachers_students"]),
     ("full-04-teachers", ["--scope", "all", "--batch", "2", "--chunk", "4", "--concurrency", "2", "--only", "teachers_students"]),
+    # Lifespan deferred from full-03 on 2026-12-03 (relation bounds need cross-entry reasoning; see BRIEF-worker §Lifespan).
+    ("full-05-lifespan", ["--scope", "all", "--batch", "2", "--chunk", "4", "--concurrency", "2", "--only", "lifespan"]),
 ]
 AUDIT_EVERY = 6 * 3600
 STALL_AFTER = 90 * 60
