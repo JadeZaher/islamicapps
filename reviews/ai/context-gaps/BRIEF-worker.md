@@ -1,6 +1,6 @@
 ---
 type: brief
-version: 1.5.0
+version: 1.6.1
 ---
 
 # Gap-fill worker brief
@@ -53,6 +53,18 @@ nothing. `gf.sh lifespan --narrator <id> --bound start|end --year Y --basis <kin
 **earliest** defensible start and the **latest** defensible end (widest window). Every year and age in `--reasoning`
 must appear in a cited quote: cite each one first (`gf.sh cite --source <file> --quote "<text with that year>"` prints
 an id), then pass all ids in `--citations` (resume-test-01 rejections: years in the reasoning that no quote contained). The page labels these "estimated", never as recorded dates. Outcome field: `lifespan` (filled = the estimate row ids).
+**No source gives a death year** (owner ruling 2026-12-03): still write an estimated RANGE, both bounds, each from its own
+cited relative evidence — start from `teacher_death` / `earliest_report` / `companion` / `tabaqa`; end from `latest_report`
+(the latest dated report naming him), `student_death` (end ≤ the death of the student who outlived him; use the LATEST
+such student) or `tabaqa` (end ≈ the tabaqa's last death year + 20). Say "no recorded death year; range from <evidence>"
+in `--reasoning`. Only when not one dated relation, report or tabaqa exists after the search ladder is lifespan
+`no_source_found`.
+**A relation bound needs TWO citations** (most full-03 rejections): (1) the quote showing the relation and its direction
+(«روى عن T» in HIS entry = T is his teacher; «روى عنه S» = S is his student), and (2) a quote from T's or S's own entry
+containing T's/S's death year. Example: end bound from student Ibn ʿUyayna → `cite` «روى عنه … ابن عيينة» from his entry
+AND `cite` «مات سنة ثمان وتسعين ومائة» from Ibn ʿUyayna's Taqrib entry; pass both ids. Being a Companion's student
+does NOT make his start year 1: use start ≤ the teacher's cited death − 15, from that cited
+death year.
 
 **Places (residences, links)**: the rijal entry first ("نزل البصرة", "سكن", "البصري", "مات بـ"). A nisba alone
 (البصري) is `--inference derived_from_nisba --confidence medium`. Resolve each place: `find-location`; if missing,

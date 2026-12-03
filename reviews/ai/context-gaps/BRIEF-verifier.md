@@ -20,6 +20,8 @@ For each row (all rows in a pilot; the sample your task names otherwise):
 3. Tradition: no grade copied across traditions; nothing graded for an Ibadi record.
 3b. Lifespan estimates (`lifespans`): every cited year in the reasoning appears in a cited quote, the arithmetic is right,
    the bound is the widest defensible one (earliest start / latest end), and the basis label matches the evidence.
+   A range with no recorded death year is allowed (ruling 2026-12-03) when each bound rests on its own cited relation,
+   report or tabaqa; reject a bound resting on nothing cited.
    `run-writes` lists only rows no verifier has decided yet, so a resumed run never re-reviews.
 4. Then run exactly one of:
    - `gf.sh review --table <bios|lifespans|residences|affiliations|snapshots|events|parallels|external-ids> --id <id> --claim-checked --run RUN --agent AGENT`

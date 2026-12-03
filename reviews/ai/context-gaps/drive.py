@@ -54,8 +54,12 @@ class Ledger:
         self.save()
 
 
-def build_tasks(scope: str, batch: int) -> list[dict]:
-    narrators = {row["packet_id"]: row for row in load("narrators.jsonl")}
+def build_tasks(scope: str, batch: int, defer: frozenset = frozenset(), only: frozenset = frozenset()) -> list[dict]:
+    """--defer drops fields to a later pass; --only keeps just those fields. Packets left with no gaps are skipped."""
+    def keep(row: dict) -> dict:
+        gaps = {k: v for k, v in (row.get("gaps") or {}).items() if k not in defer and (not only or k in only)}
+        return {**row, "gaps": gaps}
+    narrators = {row["packet_id"]: r for row in load("narrators.jsonl") if (r := keep(row))["gaps"]}
     topics = {row["key"]: row for row in load("topics.jsonl")}
     strip = lambda topic: {k: v for k, v in topic.items() if k != "packets"}  # noqa: E731
     if scope == "pilot":
@@ -69,6 +73,8 @@ def build_tasks(scope: str, batch: int) -> list[dict]:
         return tasks + [{"id": f"topic-{i + 1:04d}", "kind": "topic", "rows": [strip(topics[key])]} for i, key in enumerate(ids) if key in topics]
     ordered = list(narrators.values())  # public first, by public mentions (export order)
     tasks = [{"id": f"nar-{i // batch + 1:04d}", "kind": "narrators", "rows": ordered[i:i + batch]} for i in range(0, len(ordered), batch)]
+    if only:  # a field-only pass is narrators only; topics belong to the main pass
+        return tasks
     return tasks + [{"id": f"topic-{i + 1:04d}", "kind": "topic", "rows": [strip(topic)]} for i, topic in enumerate(topics.values())]
 
 
@@ -81,13 +87,14 @@ def start(args) -> int:
     packet_dir = ledger.dir / "packets"
     packet_dir.mkdir(exist_ok=True)
     tasks = {}
-    for task in build_tasks(args.scope, args.batch):
+    split = lambda v: frozenset(f for f in (v or "").split(",") if f)  # noqa: E731
+    for task in build_tasks(args.scope, args.batch, split(args.defer), split(args.only)):
         path = packet_dir / f"{task['id']}.jsonl"
         path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in task["rows"]), encoding="utf-8")
         tasks[task["id"]] = {"kind": task["kind"], "file": str(path), "packets": [row.get("packet_id") or row.get("key") for row in task["rows"]],
                              "status": "pending", "attempts": 0, "verified": False, "errors": []}
     ledger.data = {"slug": args.slug, "created": now(), "settings": {"chunk": args.chunk, "max_attempts": args.max_attempts,
-                   "concurrency": args.concurrency, "research_model": args.research_model, "verify_model": args.verify_model},
+                   "concurrency": args.concurrency, "defer": args.defer, "only": args.only, "research_model": args.research_model, "verify_model": args.verify_model},
                    "tasks": tasks, "stopped": None}
     ledger.event("created", tasks=len(tasks), scope=args.scope)
     return run(ledger)
@@ -274,6 +281,8 @@ def main() -> int:
     parser.add_argument("--concurrency", type=int, default=4)
     parser.add_argument("--research-model", default="haiku")
     parser.add_argument("--verify-model", default="sonnet")
+    parser.add_argument("--defer", help="comma list of fields left to a later pass (start only)")
+    parser.add_argument("--only", help="comma list: research just these fields (start only)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if args.command == "start":

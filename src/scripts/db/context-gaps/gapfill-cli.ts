@@ -309,7 +309,8 @@ async function cmdCite(ctx: Context): Promise<Row> {
   return { id: await upsertCitation(ctx, scope) };
 }
 
-const LIFESPAN_BASES = ['tabaqa', 'teacher_death', 'student_death', 'earliest_report', 'latest_report', 'typical_lifespan', 'companion', 'stated_age'];
+const RELATION_BASES = new Set(['teacher_death', 'student_death']);
+const LIFESPAN_BASES = ['tabaqa','teacher_death', 'student_death', 'earliest_report', 'latest_report', 'typical_lifespan', 'companion', 'stated_age'];
 
 /**
  * Estimated lifespan bound where no cited year exists (0034): start = earliest possible birth/active start, end = latest
@@ -333,6 +334,14 @@ async function cmdLifespan(ctx: Context): Promise<Row> {
   for (const citationId of citationIds) await requireRow(db, 'citations', citationId, 'citation');
   if (str(flags, 'quote')) citationIds.push(await upsertCitation(ctx, 'dates'));
   if (citationIds.length === 0) throw new CliError('an estimate needs evidence: --citations <ids> and/or --source/--url with --quote');
+  // Relation bound = two facts (full-03 verifier rejections): the relation quote AND the other person's death-year quote.
+  if (RELATION_BASES.has(basis) && new Set(citationIds).size < 2) {
+    throw new CliError(`basis ${basis} needs two citations: (1) the relation quote (روى عن / روى عنه) and (2) the quote with that teacher's/student's death year; cite the second, then pass both ids`);
+  }
+  if (basis === 'tabaqa') {
+    const quotes = await db`select coalesce(quote_ar, '') || ' ' || coalesce(quote_en, '') as text from citations where id = any(${citationIds})`;
+    if (!quotes.some((row) => /مات|توفي|died|death/i.test(String(row.text)))) throw new CliError('basis tabaqa needs a cited quote containing the death year the bound is counted from (extend the quote to «مات سنة …»)');
+  }
   const id = `ls:${shortHash(narratorId, bound)}`;
   const [existing] = await db`select review_state::text as state from narrator_lifespan_estimates where id = ${id}`;
   assertEditable(existing?.state, `lifespan estimate ${id}`);

@@ -141,6 +141,9 @@ async function main(): Promise<void> {
       await refuses(tx, /cited death year/, 'lifespan', '--narrator', JABIR, '--bound', 'end', '--year', '100', '--basis', 'typical_lifespan',
         '--reasoning', 'x', '--citations', String(bio.citation_id), ...RUN);
       await refuses(tx, /needs evidence/, 'lifespan', '--narrator', JABIR, '--bound', 'start', '--year', '13', '--basis', 'tabaqa', '--reasoning', 'x', ...RUN);
+      // A teacher/student bound with only one quote is refused at write time (relation + that person's death year).
+      await refuses(tx, /needs two citations/, 'lifespan', '--narrator', JABIR, '--bound', 'start', '--year', '13', '--basis', 'teacher_death',
+        '--reasoning', 'x', '--citations', String(bio.citation_id), ...RUN);
       const estimate = await run(tx, 'lifespan', '--narrator', JABIR, '--bound', 'start', '--year', '13', '--basis', 'typical_lifespan',
         '--reasoning', 'died 93; start = 93 - 80 = 13 (widest defensible)', '--citations', String(bio.citation_id), ...RUN);
       await run(tx, 'outcome', '--subject', JABIR, '--field', 'lifespan', '--outcome', 'filled', '--rows', String(estimate.id), ...RUN);
