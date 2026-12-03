@@ -1,6 +1,6 @@
 ---
 type: brief
-version: 1.6.1
+version: 1.6.2
 ---
 
 # Gap-fill worker brief
@@ -54,15 +54,18 @@ nothing. `gf.sh lifespan --narrator <id> --bound start|end --year Y --basis <kin
 must appear in a cited quote: cite each one first (`gf.sh cite --source <file> --quote "<text with that year>"` prints
 an id), then pass all ids in `--citations` (resume-test-01 rejections: years in the reasoning that no quote contained). The page labels these "estimated", never as recorded dates. Outcome field: `lifespan` (filled = the estimate row ids).
 **No source gives a death year** (owner ruling 2026-12-03): still write an estimated RANGE, both bounds, each from its own
-cited relative evidence — start from `teacher_death` / `earliest_report` / `companion` / `tabaqa`; end from `latest_report`
-(the latest dated report naming him), `student_death` (end ≤ the death of the student who outlived him; use the LATEST
-such student) or `tabaqa` (end ≈ the tabaqa's last death year + 20). Say "no recorded death year; range from <evidence>"
-in `--reasoning`. Only when not one dated relation, report or tabaqa exists after the search ladder is lifespan
+cited relative evidence — start from `teacher_death` / `earliest_report` / `companion` / `tabaqa`. The END: a student or
+a dated report only proves he was ALIVE then (a floor, never a cap — a student's death does NOT bound his death). So
+end = a death cap his own entry states («مات قبل المائة»: end = 100, basis `tabaqa`) when there is one; otherwise his
+written start bound + 80 (`typical_lifespan`, citing the start's quotes). Never earlier than the latest cited proof he
+was alive. Say "no recorded death year; range from <evidence>" in `--reasoning`. Only when not
+one dated relation, report or tabaqa exists after the search ladder is lifespan
 `no_source_found`.
 **A relation bound needs TWO citations** (most full-03 rejections): (1) the quote showing the relation and its direction
 («روى عن T» in HIS entry = T is his teacher; «روى عنه S» = S is his student), and (2) a quote from T's or S's own entry
-containing T's/S's death year. Example: end bound from student Ibn ʿUyayna → `cite` «روى عنه … ابن عيينة» from his entry
-AND `cite` «مات سنة ثمان وتسعين ومائة» from Ibn ʿUyayna's Taqrib entry; pass both ids. Being a Companion's student
+containing T's/S's death year. Example: start bound from teacher Saʿid ibn Jubayr → `cite` «روى عن سعيد بن جبير» from HIS entry (it must name
+him as the one narrating, not a student list of Saʿid) AND `cite` «قتل سنة خمس وتسعين» from Saʿid's Taqrib entry; pass both
+ids; start ≤ 95 − 15 = 80. Two readings of a year («سنة ثلاث أو أربع وسبعين») → the one giving the widest window (teacher d. 73 → start ≤ 58). Being a Companion's student
 does NOT make his start year 1: use start ≤ the teacher's cited death − 15, from that cited
 death year.
 
