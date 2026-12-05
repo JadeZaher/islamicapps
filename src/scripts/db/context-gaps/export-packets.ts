@@ -149,7 +149,7 @@ async function main(): Promise<void> {
       if (!hasPlaces) gaps.locations = unresolved.length ? `unresolved place text (create via \`location\` if cited): ${unresolved.join(', ')}` : places.length ? `no link yet; gazetteer has ${places.map((place) => `${place.text}=${place.location_id}`).join(', ')}` : 'no gazetteer link';
       if (rows.every((row) => Number(row.affiliations) === 0)) gaps.affiliations = 'none recorded (tribe/mawla/school from nisba or rijal)';
       if (rows.every((row) => Number(row.teacher_links) === 0)) gaps.teachers_students = 'no teacher/student links';
-      if (rows.every((row) => !row.qid)) gaps.identity = 'no Wikidata QID (match only with name + death year + kunya)';
+      if (rows.every((row) => !row.qid)) gaps.identity = 'no Wikidata QID (match rule: BRIEF-worker §Identity — name + death year ±2 AH + one discriminator)';
       for (const field of done) delete gaps[field];
       const topicKeys: string[] = [];
       if (century !== null) {

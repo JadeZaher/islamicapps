@@ -10,7 +10,7 @@ import postgres from 'postgres';
 import { connectionOptions } from '../../../db/connection-options';
 import { resolveTargetDatabase } from '../../../db/target-database';
 import { FAMOUS_REQUIRED_FIELDS, shallowReason } from './search-ladder';
-import { captureUrl, checkQuote, findCapture, loadManifest, sha256Hex, type ManifestEntry } from './sources';
+import { captureUrl, checkQuote, findCapture, loadManifest, quoteOccurrenceLines, sha256Hex, type ManifestEntry } from './sources';
 
 // postgres.js Sql and TransactionSql share the tagged-template + unsafe surface used here.
 type Db = postgres.Sql | postgres.TransactionSql;
@@ -168,6 +168,13 @@ export async function resolveCitationSource(flags: Flags, dryRun: boolean): Prom
   }
   const check = checkQuote(localPath!, quote, loadManifest());
   if (!check.ok) throw new CliError(`citation refused: ${check.reason} [${check.localPath}]`);
+  // Write-time only: verify/review keep accepting older rows; the natural key (file, quote) would otherwise share one
+  // citation (anchored at the first hit) across every narrator whose entry repeats the phrase (sweep 2026-12-05).
+  const occurrences = check.match === 'elided' ? [] : quoteOccurrenceLines(check.localPath, quote);
+  if (occurrences.length > 1) {
+    throw new CliError(`citation refused: the quote occurs ${occurrences.length} times (lines ${occurrences.slice(0, 8).join(', ')}${occurrences.length > 8 ? ', …' : ''}); `
+      + 'quote from the narrator\'s own headword, e.g. «<name> … <the clause>», so it occurs once [' + check.localPath + ']');
+  }
   return { quote, localPath: check.localPath, entry: check.manifest!, url: url ?? check.manifest!.url, line: check.line!, match: check.match!, retrievedAt, sha256: check.sha256! };
 }
 

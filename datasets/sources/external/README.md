@@ -29,6 +29,10 @@ identity and no authentication.
 | | `0460ShaykhTusi.Fihrist.Shia002934-ara1.yml` | 1,427 | `b9dd8e78d877f58a5fde64a05a19cc953b09ee88664f4872c81e38de6e974a35` | |
 | `openiti-0460ShaykhTusi.IkhtiyarMacrifatRijal/` | `0460ShaykhTusi.IkhtiyarMacrifatRijal.Shia002932VolsBK1-ara1.mARkdown` | 1,103,227 | `788e8c530c1c48f76c6df0b6b0cca4ecec5ad27a1c64aa5fa9a0069ae94f3787` | `0475AH` @ same |
 | | `0460ShaykhTusi.IkhtiyarMacrifatRijal.Shia002932VolsBK1-ara1.yml` | 2,126 | `d94a6f09bf42a8027fc4e016f9e8a828d57c0f8cbf4e06f6d4064e7419e0f8a3` | |
+| `openiti-0274AhmadBarqi.Rijal/` | `0274AhmadBarqi.Rijal.Masaha003535-ara1` | 112,523 | `ed13abac694d0a41e8dd476924158c7db460fae9d59e89e90d729996132cebd2` | `0275AH` @ `44e1c36738a2bf5c14dafa232a6ae1891e6171cd` |
+| | `0274AhmadBarqi.Rijal.Masaha003535-ara1.yml` | 800 | `9bd1ba3a3105022ad9edde734a81ae4e955f57810a3239ed1261ed8422f282ee` | |
+| `openiti-1413TajDinKhui.MucjamRijal/` | `1413TajDinKhui.MucjamRijal.Shia002992Vols-ara1` | 22,041,629 | `e8c63b2deb0b7512b75022567f1923951ab803ab8d4802a27616e73fbd92f2b9` | `1425AH` @ `6d71d2af1be5a49f1db3b52cdda15ea11da569de` |
+| | `1413TajDinKhui.MucjamRijal.Shia002992Vols-ara1.yml` | 773 | `c2d3be879c325c2292b7b462377b096d5a96368b5f3d080dd637314955f6324e` | |
 | `openiti-0852IbnHajar.TaqribTahdhib/` | `0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1.completed` | 1,899,042 | `178d493bd150032bc64a81ed4397d7e4a828209ee690deed283c1e63cada4637` | `0875AH` @ `5835c183b8bbf4ea454d5c1be2b168b669403771` |
 | | `0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1.yml` | 926 | `288aa890b643fde51376387495e5941b925f93416ba75b3759cab5a273d0b52e` | |
 | `openiti-0742Mizzi.TahdhibKamal/` | `0742Mizzi.TahdhibKamal.Shamela0003722-ara1.mARkdown` | 24,585,892 | `f4f26e71dd9c0c70ef09285fc0b4de8abe3fe586c0eddba19985155df175f58f` | `0750AH` @ `3a235a291ba442ce3795048254675dc0a2361f52` |
@@ -42,6 +46,8 @@ identity and no authentication.
 | al-Tusi, *Rijal* | Imami | 6,429 | Same; organised by the Imam each narrator transmitted from (tabaqa signal) |
 | al-Tusi, *al-Fihrist* | Imami | 910 | Same; authors and their transmission routes |
 | al-Kashshi via al-Tusi, *Ikhtiyar Ma'rifat al-Rijal* | Imami | 0 (different markup; not parsed yet) | Reports about narrators; parse later |
+| al-Barqi, *Rijal* (*al-Tabaqat*; added 2026-12-05) | Imami | 0 (different markup) | Companions of the Prophet and the Imams, listed by Imam |
+| al-Khu'i, *Mu'jam Rijal al-Hadith* (modern, d. 1413; added 2026-12-05) | Imami | 16,157 | Numbered entries with the classical authorities quoted; a late secondary source |
 | Ibn Hajar, *Taqrib al-Tahdhib* | Sunni | 12,045 | Compact one-line entries with tabaqa and grade wording |
 | al-Mizzi, *Tahdhib al-Kamal* | Sunni | 11,564 | Teacher and student lists per narrator (homonym separation) |
 

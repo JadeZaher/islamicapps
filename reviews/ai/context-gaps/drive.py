@@ -10,10 +10,12 @@ and workers skip fields that already have an outcome, so a re-run never duplicat
   python -X utf8 drive.py resume --slug full-01
   python -X utf8 drive.py status --slug full-01 [--json]
   python -X utf8 drive.py stop   --slug full-01          (graceful: finishes the current agents, then exits)
+  python -X utf8 drive.py prioritize --slug full-01 [--spec priority.json]   (rank open tasks; see apply_priority)
 """
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -76,6 +78,36 @@ def build_tasks(scope: str, batch: int, defer: frozenset = frozenset(), only: fr
     if only:  # a field-only pass is narrators only; topics belong to the main pass
         return tasks
     return tasks + [{"id": f"topic-{i + 1:04d}", "kind": "topic", "rows": [strip(topic)]} for i, topic in enumerate(topics.values())]
+
+
+def apply_priority(ledger: Ledger, spec: dict) -> dict:
+    """Write task["priority"] (lower runs first; unset = 99) from a spec; run() sorts open tasks by it, stably.
+
+    spec: {"places": [name fragments, ranked], "place_max_century": 4, "centuries": [2, 3], "tradition_first": "Imami"}.
+    Ranks: 0 place_period topics of the listed places (spec order, then century); 1 century_tracks topics of the listed centuries;
+    2 narrator tasks holding a tradition_first packet; 3 everything else. Existing order is kept inside a rank."""
+    topics = {row["key"]: row for row in load("topics.jsonl")}
+    tradition = (spec.get("tradition_first") or "").lower()
+    narrator_tradition = {row["packet_id"]: any(tradition == t.lower() for t in row.get("traditions") or []) for row in load("narrators.jsonl")} if tradition else {}
+    places = [p.lower() for p in spec.get("places", [])]
+    max_century = spec.get("place_max_century", 99)
+    tally: dict = {}
+    for tid, task in ledger.data["tasks"].items():
+        rank = 3.0
+        if task["kind"] == "topic":
+            topic = topics.get(task["packets"][0], {})
+            name = f"{topic.get('place_name') or ''} {topic.get('place_text') or ''}".lower()
+            hit = next((i for i, p in enumerate(places) if re.search(r"\b" + re.escape(p) + r"\b", name)), None)
+            if topic.get("kind") == "place_period" and hit is not None and topic["century"] <= max_century and "→" not in name:
+                rank = (hit * 10 + topic["century"]) / 1000  # fractional part orders place, then century
+            elif topic.get("kind") == "century_tracks" and topic["century"] in spec.get("centuries", []):
+                rank = 1 + topic["century"] / 1000
+        elif any(narrator_tradition.get(pid) for pid in task["packets"]):
+            rank = 2
+        task["priority"] = rank
+        tally[int(rank)] = tally.get(int(rank), 0) + 1
+    ledger.event("prioritized", spec=spec, ranks=tally)
+    return tally
 
 
 def start(args) -> int:
@@ -148,7 +180,8 @@ def run(ledger: Ledger) -> int:
         tasks = ledger.data["tasks"]
         fresh = [tid for tid, t in tasks.items() if t["status"] in ("pending", "researched") and tid not in tried]
         retry = [tid for tid, t in tasks.items() if t["status"] == "failed" and t["attempts"] < cap and tid not in tried]
-        open_tasks = fresh + retry  # new work first; failed tasks get one retry per session, after it
+        rank = lambda tid: tasks[tid].get("priority", 99)  # noqa: E731  (sorted() is stable: ledger order holds within a rank)
+        open_tasks = sorted(fresh, key=rank) + sorted(retry, key=rank)  # new work first; failed tasks get one retry per session, after it
         if not open_tasks:
             result = summary(ledger)
             retryable = [tid for tid, t in tasks.items() if t["status"] == "failed" and t["attempts"] < cap]
@@ -272,7 +305,7 @@ def summary(ledger: Ledger) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["start", "resume", "status", "stop", "probe"])
+    parser.add_argument("command", choices=["start", "resume", "status", "stop", "probe", "prioritize"])
     parser.add_argument("--slug", required=True)
     parser.add_argument("--scope", default="all")
     parser.add_argument("--batch", type=int, default=40)
@@ -283,6 +316,7 @@ def main() -> int:
     parser.add_argument("--verify-model", default="sonnet")
     parser.add_argument("--defer", help="comma list of fields left to a later pass (start only)")
     parser.add_argument("--only", help="comma list: research just these fields (start only)")
+    parser.add_argument("--spec", default="priority.json", help="prioritize: JSON spec file (relative to runs/<slug>/)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if args.command == "start":
@@ -299,6 +333,10 @@ def main() -> int:
     if args.command == "stop":
         (ledger.dir / "STOP").write_text(now(), encoding="utf-8")
         print("stop requested; the driver exits after the agents in flight finish")
+        return 0
+    if args.command == "prioritize":
+        spec_path = Path(args.spec) if Path(args.spec).is_absolute() else ledger.dir / args.spec
+        print(json.dumps(apply_priority(ledger, json.loads(spec_path.read_text(encoding="utf-8")))))
         return 0
     # resume: tasks left "running" by a killed driver are reset (their attempt is not counted twice).
     for task in ledger.data["tasks"].values():

@@ -17,6 +17,9 @@ For each row (all rows in a pilot; the sample your task names otherwise):
 2. Confirm the claim fits: the entry is about **this** narrator (name, nisba, kunya, teachers or death year agree),
    the value matches the quote (death year words → number; place → the right gazetteer location), the inference and
    confidence labels are honest, and a late work is not presented as early fact.
+2b. Common worker errors (sweep 2026-12-05): «مولاهم»/«مولى» read as tribal membership; «الهمداني» (tribe Hamdan) read as
+   the city Hamadan; a quote from a neighbouring entry; a locator pointing at another occurrence of the phrase. Reject the
+   first three; for a wrong locator with the quote in the right entry, review it and say so in your answer line.
 3. Tradition: no grade copied across traditions; nothing graded for an Ibadi record.
 3b. Lifespan estimates (`lifespans`): every cited year in the reasoning appears in a cited quote, the arithmetic is right,
    the bound is the widest defensible one (earliest start / latest end), and the basis label matches the evidence.

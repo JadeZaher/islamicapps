@@ -63,6 +63,9 @@ async function main(): Promise<void> {
         '--source', MIZZI, '--quote', 'هذا نص غير موجود في الكتاب أصلا', ...RUN);
       const [{ n: affiliations }] = await tx`select count(*)::int as n from narrator_affiliations where narrator_id = ${JABIR} and retired_at is null`;
       assert.equal(affiliations, 0);
+      // A phrase many entries repeat cannot anchor this narrator's entry (it would share one citation at the first hit).
+      await refuses(tx, /occurs 23 times/, 'affiliation', '--narrator', JABIR, '--kind', 'tribe', '--label', 'Azd',
+        '--source', MIZZI, '--quote', 'بصري ثقة', ...RUN);
       await refuses(tx, /not in any manifest/, 'bio', '--narrator', JABIR, '--death', '93', '--source', 'package.json', '--quote', '"name": "islamicapps"', ...RUN);
 
       // Flow 2: verifier reviews -> row + citation agent_reviewed, narrator field flagged; the row is then frozen.
@@ -151,14 +154,14 @@ async function main(): Promise<void> {
       const [estimateRow] = await tx`select year_hijri, review_state::text as state from narrator_lifespan_estimates where id = ${String(estimate.id)}`;
       assert.deepEqual({ ...estimateRow }, { year_hijri: 13, state: 'agent_reviewed' });
       // A rejected row reopens the outcome that listed it, so a resumed run researches the field again.
-      const tribe = await run(tx, 'affiliation', '--narrator', JABIR, '--kind', 'tribe', '--label', 'Azd', '--source', MIZZI, '--quote', 'جابر بن زيد الأزدي', ...RUN);
+      const tribe = await run(tx, 'affiliation', '--narrator', JABIR, '--kind', 'tribe', '--label', 'Azd', '--source', MIZZI, '--quote', '866 - ع: جابر بن زيد الأزدي', ...RUN);
       await run(tx, 'outcome', '--subject', JABIR, '--field', 'affiliations', '--outcome', 'filled', '--rows', String(tribe.id), ...RUN);
       await run(tx, 'review', '--table', 'affiliations', '--id', String(tribe.id), '--reject', '--reason', 'test', ...RUN);
       const open = await tx`select 1 from context_gap_outcomes where subject_id = ${JABIR} and field = 'affiliations' and retired_at is null`;
       assert.equal(open.length, 0);
 
       // Flow 5: --dry-run validates and leaves nothing behind.
-      await run(tx, 'affiliation', '--narrator', JABIR, '--kind', 'tribe', '--label', 'Azd (dry)', '--source', MIZZI, '--quote', 'جابر بن زيد الأزدي', '--dry-run', ...RUN);
+      await run(tx, 'affiliation', '--narrator', JABIR, '--kind', 'tribe', '--label', 'Azd (dry)', '--source', MIZZI, '--quote', '866 - ع: جابر بن زيد الأزدي', '--dry-run', ...RUN);
       const [{ n: dry }] = await tx`select count(*)::int as n from narrator_affiliations where narrator_id = ${JABIR} and label = 'Azd (dry)'`;
       assert.equal(dry, 0);
       throw new Rollback();

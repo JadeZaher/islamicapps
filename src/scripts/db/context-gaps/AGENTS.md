@@ -97,3 +97,11 @@ types limit errors `UsageLimit` and raises `CONDUCTION_USAGE_LIMIT_FLAG`; the dr
 One try per task per session; failed tasks retry on later sessions up to the cap. Project skill:
 `.claude/skills/context-gaps-run`. Workers may read no secret paths (Conduction `secret_path_denial`), run only `gf.sh`
 (`bash_allow`), and `capture` fetches only `FETCH_ALLOWLIST` hosts.
+
+## Lexicon place links (2026-12-05)
+
+`link-lexicon-places.ts` (dry run default, `--apply`) links public narrators with no `narrator_locations` link and no residence to gazetteer
+locations from `narrator_lexicon_profiles.birth_place/death_place` by explicit string table (`ALIASES`, `PARENT`, `SITES`): comma lists take the most
+specific nested place, `/`/`or` alternatives must agree or nest, unknown tokens skip the whole string. Rows are `born`/`died`, `citation_id` NULL
+(a DB record is not a quotable manifest file, so the public gate stays closed), `created_by = agent:lexicon-place-link-2026-12-05:...`, and each has a
+`context_gap_writes` row holding the lexicon field, raw text, bundle and sha. Idempotent.

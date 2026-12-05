@@ -4,10 +4,12 @@ Generated from datasets/sources/external/MANIFEST.jsonl and datasets/hadith-data
 
 | Scope | AH | OCR | Work (OpenITI version) | --source path |
 |---|---|---|---|---|
+| rijal (local) | 274 |  | 0274AhmadBarqi.Rijal.Masaha003535-ara1 | datasets/sources/external/openiti-0274AhmadBarqi.Rijal/0274AhmadBarqi.Rijal.Masaha003535-ara1 |
 | rijal (local) | 450 |  | 0450Najashi.Rijal.Shia002931-ara1 | datasets/sources/external/openiti-0450Najashi.Rijal/0450Najashi.Rijal.Shia002931-ara1.mARkdown |
 | rijal (local) | 460 |  | 0460ShaykhTusi.Fihrist.Shia002934-ara1 | datasets/sources/external/openiti-0460ShaykhTusi.Fihrist/0460ShaykhTusi.Fihrist.Shia002934-ara1.mARkdown |
 | rijal (local) | 460 |  | 0460ShaykhTusi.IkhtiyarMacrifatRijal.Shia002932VolsBK1-ara1 | datasets/sources/external/openiti-0460ShaykhTusi.IkhtiyarMacrifatRijal/0460ShaykhTusi.IkhtiyarMacrifatRijal.Shia002932VolsBK1-ara1.mARkdown |
 | rijal (local) | 460 |  | 0460ShaykhTusi.Rijal.Shia002935-ara1 | datasets/sources/external/openiti-0460ShaykhTusi.Rijal/0460ShaykhTusi.Rijal.Shia002935-ara1.mARkdown |
+| rijal (local) | 1413 |  | 1413TajDinKhui.MucjamRijal.Shia002992Vols-ara1 | datasets/sources/external/openiti-1413TajDinKhui.MucjamRijal/1413TajDinKhui.MucjamRijal.Shia002992Vols-ara1 |
 | rijal (local) | 852 |  | 0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1 | datasets/sources/external/openiti-0852IbnHajar.TaqribTahdhib/0852IbnHajarCasqalani.TaqribTahdhib.JK000121-ara1.completed |
 | adab | 255 |  | 0255Jahiz.Hayawan.Shamela0023775-ara1 | datasets/sources/external/openiti/0255Jahiz.Hayawan.Shamela0023775-ara1.txt |
 | adab | 255 |  | 0255Jahiz.Bukhala.Shamela0010501-ara1 | datasets/sources/external/openiti/0255Jahiz.Bukhala.Shamela0010501-ara1.txt |

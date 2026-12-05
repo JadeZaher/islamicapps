@@ -168,6 +168,20 @@ export function findQuote(localPath: string, text: string, quote: string): { off
   return null;
 }
 
+/** 1-based lines of every whitespace-folded occurrence of `quote` (a quote that occurs twice cannot anchor one entry). */
+export function quoteOccurrenceLines(localPathInput: string, quote: string): number[] {
+  const localPath = repoPath(localPathInput);
+  const { text } = readSource(localPath);
+  const { folded, map } = foldedSource(localPath, text);
+  const needle = foldWhitespace(quote.trim());
+  const lines: number[] = [];
+  if (!needle) return lines;
+  for (let at = folded.indexOf(needle); at >= 0; at = folded.indexOf(needle, at + 1)) {
+    lines.push(text.slice(0, map[at]).split('\n').length);
+  }
+  return lines;
+}
+
 export interface QuoteCheck {
   ok: boolean;
   reason?: string;

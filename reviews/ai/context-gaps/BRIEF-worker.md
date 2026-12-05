@@ -1,6 +1,6 @@
 ---
 type: brief
-version: 1.6.2
+version: 1.6.4
 ---
 
 # Gap-fill worker brief
@@ -36,6 +36,14 @@ All texts are local OpenITI files. Search them with `grep -n` and read a bounded
 - Sunni: Ibn Hajar *Taqrib* (one line per narrator, states tabaqa and death), al-Mizzi *Tahdhib al-Kamal*
   (entries `### $ <n> - <sigla>: <name>`; "مات سنة ..."), Ibn Hajar *Tahdhib al-Tahdhib*, al-Dhahabi *Siyar* / *Mizan*, Ibn Sa'd.
 - Imami: al-Najashi *Rijal*, al-Tusi *Rijal* / *Fihrist* (record which book states it).
+  Imami works (all in SOURCES.md; cite the book that states the fact; Imami grades apply to Imami narrators only):
+  - al-Najashi *Rijal* (450): authors and their books, with death notes: first stop for dates of authors.
+  - al-Tusi *Fihrist* (460): authors and their transmission routes; death notes less often than Najashi.
+  - al-Tusi *Rijal* (460): organised by the Imam each narrator transmitted from: use it for tabaqa and for lifespan bounds (a narrator listed under Imam X was active in X's time).
+  - al-Kashshi, via al-Tusi's *Ikhtiyar Ma'rifat al-Rijal* (460): reports on the companions of the Imams (praise, blame, circumstances, sometimes death).
+  - al-Barqi *Rijal* (274): early list of the companions of the Prophet and each Imam; supports tabaqa and which Imam's time a narrator belongs to; no biographies.
+  - al-Khu'i *Mu'jam Rijal al-Hadith* (1413): modern, secondary; quotes and weighs the classical authorities. Use it to locate the classical entry, then quote the classical source; cite al-Khu'i only when nothing earlier states the fact, and record it as late.
+  - Ibn al-Ghada'iri (d. c. 411) is not in the OpenITI corpus; do not cite him from memory.
 - Ibadi: al-Shammakhi *Siyar*, al-Darjini *Tabaqat*, al-Wisyani *Siyar* (OCR), al-Salimi *Tuhfat al-A'yan* (late, d. 1332).
   Ibadi works have **no jarh/ta'dil grade**: never record or infer one.
 - Zaydi: al-Hasani *Masabih*, Abu Talib *Ifada*, then Sunni rijal only as a cross-check.
@@ -76,6 +84,14 @@ create it with `location` citing Yaqut's headword entry (coordinates from a Wiki
 (relation born/died/resided) for the main place.
 
 **Affiliations**: tribe / mawla / school from the rijal entry; nisba-only is `derived_from_nisba`.
+Pitfalls the verifier rejects (sweep 2026-12-05):
+- «التميمي مولاهم» / «مولى بني X» makes the narrator a **client** of tribe X: record kind mawla with the patron named,
+  never membership of the tribe. A mawla row with no patron is rejected.
+- «الهمداني» is usually the Yemeni tribe **Hamdan**, not the city Hamadan: a residence at Hamadan needs «نزل/سكن همذان»
+  (ذال) or an explicit place statement; Wada'i, Sabi'i and Kharifi are Hamdan clans. Awdi (الأودي) is Awd, not Azd or Udhra.
+- The quote must sit in **this** narrator's entry, under his headword, not a neighbouring entry or another man's report.
+  The locator must point at that entry (its number/line), not the first place the phrase occurs.
+- "X left Medina" is not residence at Medina; a nisba from a birthplace is not residence there.
 
 **Identity (Wikidata)**: search by Arabic label AND alias (`skos:altLabel`), English too, e.g.
 `gf.sh sparql --query 'SELECT ?p ?pLabel ?death ?alias WHERE { ?p wdt:P31 wd:Q5 ; (rdfs:label|skos:altLabel) "علي بن أبي طالب"@ar . OPTIONAL { ?p wdt:P570 ?death } OPTIONAL { ?p skos:altLabel ?alias FILTER(lang(?alias)="ar") } SERVICE wikibase:label { bd:serviceParam wikibase:language "ar,en". } } LIMIT 10'`.
@@ -116,7 +132,7 @@ Search the works in order until found; `no_source_found` needs at least three di
 `--searched` (with what you looked for), and the CLI and gate reject anything less.
 - Sunni dates / residences / affiliations: Taqrib → Tahdhib al-Kamal → Tahdhib al-Tahdhib → Siyar → Ibn Sa'd *Tabaqat*
   → Tarikh Baghdad / Tarikh Dimashq if present → Yaqut by the nisba's place.
-- Imami: al-Najashi → al-Tusi *Rijal* / *Fihrist* → al-Kashshi; for figures shared with Sunni works (Companions,
+- Imami: al-Najashi → al-Tusi *Rijal* / *Fihrist* → al-Kashshi → al-Barqi → al-Khu'i; for figures shared with Sunni works (Companions,
   Imams, early tabi'un) also Tahdhib al-Kamal / Ibn Sa'd, labelled `--tradition Sunni` on that citation.
 - Ibadi: al-Shammakhi → al-Darjini → al-Wisyani → al-Izkawi → al-Salimi (late; record it).
 - Zaydi: al-Hasani *Masabih* → Abu Talib *Ifada* → Sunni rijal as cross-check.
@@ -147,3 +163,8 @@ For a packet with several records (`duplicate_candidates: true`), write rows and
 (the same citation is reused automatically). Nothing may be silent.
 
 When done, answer with one line per packet: `<packet_id> filled=<fields> none=<fields>`.
+
+## Changelog
+
+- 1.6.3: Imami source list expanded with per-book use notes; added al-Barqi *Rijal* and al-Khu'i *Mu'jam Rijal al-Hadith* to SOURCES.md and the Imami search ladder.
+- 1.6.4 (2026-12-05): affiliation/residence pitfalls from the hidden-row sweep (mawla vs tribe, Hamdan vs Hamadan, entry-bound quotes and locators).
