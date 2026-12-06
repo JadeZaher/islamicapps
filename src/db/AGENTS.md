@@ -544,6 +544,10 @@ selects it; `reviews/ai/context-gaps/gf.sh` always passes it. Flow test: `script
 When the CLI gains a write to a new table, add the grant to the SQL file and re-apply; the role test names what must stay refused.
 Residual: the role keeps PUBLIC's TEMP privilege and EXECUTE on any function not revoked from PUBLIC.
 
+## Report context columns (0035, 2026-12-06)
+
+`external_tradition_parallels` gained `hadith_quote_ar`, `bound_arabic_sha256`, `isra_iliyyat_status` (the existing enum, NULL = not assessed); `hadith_motif_tags` gained `quote_ar`, `bound_arabic_sha256`, `review_state`, `run_id`, `agent_id`, `updated_at`. All nullable or defaulted (`candidate_only`), expand-only. The role file adds `hadiths` (select), `motif_tags` (insert), `hadith_motif_tags` and `external_tradition_parallels` (insert, update) and the identity sequence. `motif_category` was not extended: vocabulary tags use existing categories and the subject track lives in `queries/motif-vocabulary.ts`. See `scripts/db/context-gaps/AGENTS.md` §Report context.
+
 ## Server tuning (section 2.4)
 
 `ops/railway-tuning.sql`, applied with `npx tsx src/db/ops/apply-tuning.ts --database production --confirm-production`

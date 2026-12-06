@@ -24,6 +24,8 @@ const BLOCKED_HOSTS = ['shamela.ws', 'dorar.net', 'brill.com', 'referenceworks.b
 export const FETCH_ALLOWLIST = [
   'query.wikidata.org', 'wikipedia.org', 'wikishia.net', 'usul.ai', 'tourath.org', 'islamweb.net', 'github.com',
   'raw.githubusercontent.com', 'althurayya.github.io', 'archive.org',
+  // Report context lane (2026-12-06): Hebrew Bible / JPS 1917 via Sefaria's text API; each version carries its own licence.
+  'sefaria.org',
 ];
 
 export interface ManifestEntry {
@@ -311,10 +313,20 @@ export async function captureUrl(url: string, options: { savedBody?: string; lic
     appendFileSync(join(REPO_ROOT, WEB_MANIFEST), `${JSON.stringify({
       source_id: `web:${host}:${sha256.slice(0, 16)}`, url, retrieved_at: retrievedAt, sha256, raw_sha256: sha256Hex(Buffer.from(body, 'utf8')),
       local_path: localPath, raw_path: rawPath, access: options.access ?? (isJson ? 'sparql' : 'fetch'),
-      license: options.license ?? licenseFor(host), supplied_by_agent: options.savedBody !== undefined,
+      license: options.license ?? (host.endsWith('sefaria.org') ? sefariaLicense(body) : licenseFor(host)), supplied_by_agent: options.savedBody !== undefined,
     })}\n`);
   }
   return { localPath, rawPath, sha256, url, retrievedAt, reused: false };
+}
+
+/** Sefaria text API response: each version names its own licence (e.g. Public Domain for JPS 1917); recorded verbatim per capture. */
+export function sefariaLicense(body: string): string {
+  try {
+    const versions = (JSON.parse(body) as { versions?: Array<{ versionTitle?: string; license?: string; versionSource?: string }> }).versions ?? [];
+    const parts = versions.filter((version) => version.license).map((version) => `${version.versionTitle ?? 'version'}: ${version.license}${version.versionSource ? ` (${version.versionSource})` : ''}`);
+    if (parts.length) return `Sefaria text API; licence per version: ${parts.join('; ')}`;
+  } catch { /* not JSON */ }
+  return 'unverified: Sefaria response named no licence; cite and link only';
 }
 
 /** Licence note recorded beside each capture; "unverified" where the source map left reuse terms open. */

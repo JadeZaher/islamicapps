@@ -217,6 +217,34 @@ export interface ExternalTraditionParallelEntry {
   note: string | null;
   review_state: string;
   citation: TimelineCitation | null;
+  /** Report context lane (0035): the clause of the report this parallel is compared with, in the collection's wording. */
+  hadith_quote_ar?: string | null;
+  /** Classical tripartite category (MUWAFIQ agrees, MUKHALIF contradicts, MASKUT_ANHU silent); null = not assessed. Reported, not our judgement. */
+  isra_iliyyat_status?: 'MUWAFIQ' | 'MUKHALIF' | 'MASKUT_ANHU' | null;
+}
+
+/** A motif tag on a report, with the clause that carries it (public only once agent reviewed and bound to the current Arabic). */
+export interface ReportMotifEntry {
+  id: string;
+  hadith_id: string;
+  /** Vocabulary slug (src/db/queries/motif-vocabulary.ts). */
+  slug: string;
+  name: string;
+  /** Arabic label, from the vocabulary. */
+  name_ar: string | null;
+  /** Timeline track category this motif links to by subject, or null. */
+  track: TimelineTrackCategory | null;
+  quote_ar: string;
+  review_state: string;
+}
+
+/** A published event shown because it shares the SUBJECT of a motif in the report, not because it falls in the narrators' lifetimes. */
+export interface SubjectLinkedEvent {
+  linked_by: 'subject';
+  motif: ReportMotifEntry;
+  /** True when the event also overlaps the narrators' lifetimes window (so it also appears in `events`). */
+  in_lifetime: boolean;
+  event: EventEntry;
 }
 
 export interface NarratorEventEntry {
@@ -317,6 +345,10 @@ export interface ChainFamilyTimeline {
   affiliations?: NarratorAffiliationEntry[];
   place_snapshots?: PlaceSnapshotEntry[];
   parallels?: ExternalTraditionParallelEntry[];
+  /** Motifs of the requested reports (report context lane, 0035). */
+  motifs?: ReportMotifEntry[];
+  /** Published events linked by the report's subject (motif -> track), separate from `events` (the narrators' lifetimes). At most SUBJECT_EVENTS_PER_MOTIF per motif. */
+  subject_events?: SubjectLinkedEvent[];
   timelines_grid_available?: boolean;
   epochs_available: boolean;
 }

@@ -82,7 +82,7 @@ function ChainTraditionMark({ tradition }: { tradition?: string | null }) {
   return known ? <TraditionMark tradition={known} decorative className="me-2 inline-block align-[-1px]" /> : null;
 }
 
-export function ChainTimeline({ family, headingId = 'chain-timeline-heading' }: { family: ChainFamilyTimeline; headingId?: string }) {
+export function ChainTimeline({ family, headingId = 'chain-timeline-heading', showContext = true }: { family: ChainFamilyTimeline; headingId?: string; showContext?: boolean }) {
   const branchCount = new Map<string, number>();
   for (const chain of family.chains) branchCount.set(chain.hadith_id, (branchCount.get(chain.hadith_id) ?? 0) + 1);
   const scale = family.span ? buildScale(family.span) : null;
@@ -234,14 +234,16 @@ export function ChainTimeline({ family, headingId = 'chain-timeline-heading' }: 
           </ul>
         </>
       )}
-      <ContextLayers
-        audience={family.audience}
-        events={family.events}
-        residences={family.residences}
-        affiliations={family.affiliations}
-        placeSnapshots={family.place_snapshots}
-        parallels={family.parallels}
-      />
+      {showContext && (
+        <ContextLayers
+          audience={family.audience}
+          events={family.events}
+          residences={family.residences}
+          affiliations={family.affiliations}
+          placeSnapshots={family.place_snapshots}
+          parallels={family.parallels}
+        />
+      )}
       {!family.epochs_available && family.audience === 'review' && <p className={styles.note}>Eras are not yet available in this database.</p>}
     </section>
   );

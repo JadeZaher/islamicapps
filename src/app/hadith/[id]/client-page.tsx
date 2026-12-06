@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import Link from 'next/link';
 
 import { ArabicText } from '@/components/ArabicText';
@@ -35,7 +36,7 @@ const SECTION = 'section-rule mt-12';
  * (text, then isnad) beside a 4-column facts margin; wide sections span all 12. English is secondary.
  * Computed signals (chain score, inferred marfūʿ) are deliberately not rendered; see src/components/AGENTS.md §Hadith detail.
  */
-export function HadithClientPage({ hadith, chain, parallels = [], family = null, timeline = null }: HadithClientPageProps) {
+export function HadithClientPage({ hadith, chain, parallels = [], family = null, timeline = null, context = null }: HadithClientPageProps) {
     // Prefer the v2 fields; legacy aliases remain a fallback for the live graph.
     const fullArabic = hadith.text_ar ?? hadith.text_arabic ?? hadith.variations?.[0]?.text_arabic ?? null;
     // A stored matn is shown only when it is this report's own (another report's matn was once attached upstream).
@@ -133,6 +134,13 @@ export function HadithClientPage({ hadith, chain, parallels = [], family = null,
                         </section>
                     )}
 
+                    {/* Narrator-derived context comes before the chain; it streams in without holding the text back. */}
+                    {context && (
+                        <div className={SECTION}>
+                            <Suspense fallback={null}>{context}</Suspense>
+                        </div>
+                    )}
+
                     {showChain && (
                         <section aria-labelledby="isnad-heading" className={`${SECTION} max-w-[var(--measure-reading)]`}>
                             <SectionHeading id="isnad-heading">Isnad · chain of transmission</SectionHeading>
@@ -175,7 +183,11 @@ export function HadithClientPage({ hadith, chain, parallels = [], family = null,
 
                 <div className="min-w-0 lg:col-span-12">
                     {/* The chain on a time axis: recorded lifespans or generations, eras, and gaps between consecutive narrators. */}
-                    {timeline && <div className={SECTION}>{timeline}</div>}
+                    {timeline && (
+                        <div className={SECTION}>
+                            <Suspense fallback={null}>{timeline}</Suspense>
+                        </div>
+                    )}
 
                     {family && (
                         <section aria-labelledby="family-heading" className={SECTION}>

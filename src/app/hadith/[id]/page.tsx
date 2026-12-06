@@ -8,7 +8,7 @@ import { getChainGraph } from '@/db/queries/isnad';
 import { requestVisibility } from '@/lib/auth/visibility';
 import { hadithPath } from '@/lib/hadith-address';
 import { siteOrigin } from '@/lib/site-url';
-import { ChainFamilyTimelineSection } from '@/components/timeline/ChainFamilyTimelineSection';
+import { ChainFamilyTimelineSection, loadChainFamilyTimeline } from '@/components/timeline/ChainFamilyTimelineSection';
 import { HadithClientPage } from './client-page';
 import { loadFamily, loadHadith } from './data';
 import type { HadithNode, ParallelRecord } from './types';
@@ -64,19 +64,18 @@ export default async function HadithPage({ params }: PageProps) {
 
     if (!hadith) notFound();
 
+    // One read feeds both the context (before the chain) and the axis (after it).
+    const relatedHadithIds = (family?.tellings ?? []).filter((telling) => !telling.is_focal).map((telling) => telling.hadith_id);
+    const familyPromise = loadChainFamilyTimeline(id, relatedHadithIds, visibility);
+
     return (
         <HadithClientPage
             hadith={toHadithNode(hadith)}
             chain={graph}
             parallels={parallels as unknown as ParallelRecord[]}
             family={family}
-            timeline={
-                <ChainFamilyTimelineSection
-                    hadithId={id}
-                    relatedHadithIds={(family?.tellings ?? []).filter((telling) => !telling.is_focal).map((telling) => telling.hadith_id)}
-                    visibility={visibility}
-                />
-            }
+            context={<ChainFamilyTimelineSection hadithId={id} familyPromise={familyPromise} part="context" />}
+            timeline={<ChainFamilyTimelineSection hadithId={id} familyPromise={familyPromise} part="chains-only" />}
         />
     );
 }

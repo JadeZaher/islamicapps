@@ -4,6 +4,7 @@ import {
   integer,
   pgTable,
   text,
+  timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
@@ -12,6 +13,7 @@ import { hadiths, traditions, translations } from './corpus';
 import {
   confidenceLevelEnum,
   curationStatusEnum,
+  evidenceReviewStateEnum,
   israIliyyatStatusEnum,
   motifCategoryEnum,
   parallelTypeEnum,
@@ -152,6 +154,13 @@ export const hadithMotifTags = pgTable(
     ...linkBookkeeping(),
     hadithId: text('hadith_id').notNull(),
     motifTagId: text('motif_tag_id').notNull(),
+    /** 0035: the clause of the report that carries the motif (substring of hadiths.text_ar), bound to the Arabic by hash; NULL on curator tags. */
+    quoteAr: text('quote_ar'),
+    boundArabicSha256: text('bound_arabic_sha256'),
+    reviewState: evidenceReviewStateEnum('review_state').notNull().default('candidate_only'),
+    runId: text('run_id'),
+    agentId: text('agent_id'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     restrictForeignKey('hadith_motif_tags_hadith_id_fk', table.hadithId, hadiths.id),

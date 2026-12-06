@@ -1,9 +1,11 @@
 ---
 type: brief
-version: 1.6.4
+version: 1.6.5
 ---
 
 # Gap-fill worker brief
+
+Editorial standard (binding): `conductor/editorial-standard.md` — source first, every claim with its basis, disagreement shown side by side, no verdict wording either way.
 
 You fill missing context for hadith narrators (or one shared place × century topic) with **cited** facts, using one
 CLI. You never write from memory. A fact without an exact quote from a checksummed source is not recorded.
@@ -164,7 +166,35 @@ For a packet with several records (`duplicate_candidates: true`), write rows and
 
 When done, answer with one line per packet: `<packet_id> filled=<fields> none=<fields>`.
 
+## Report context (report tasks: `report:<hadith id>`, fields `parallels` and `motifs`)
+
+A report task records what the report SAYS, not who narrated it. Read the report's Arabic first (`datasets/hadith-data/context-gaps/packets/report-packets.jsonl`, field `text_ar`). Then:
+
+- `gf.sh motif --hadith <id> --tag <slug> --quote "<clause of the report>" --run RUN --agent AGENT`: tags the report with one vocabulary
+  motif (`banu-israil`, `prophethood-finality`, `caliphate-succession`, `bay-a`, `rights-of-rulers`, `fitna`, `obedience-to-rulers`).
+  The clause must be a substring of the report's Arabic (vowel marks and quotation marks are ignored), at most 30 words. One clause per tag.
+- `gf.sh parallel --hadith <id> --tradition jewish|christian|... --relation direct_quote|structural_parallel|shared_motif|polemical_response
+  --isra-iliyyat agrees|contradicts|silent --hadith-quote "<clause>" --source <file> | --url <url> --quote "<external text, verbatim>"
+  --source-work "<title>" --locator "<ref>" --analysis "<text>" [--held-by "<scholar, work>" --our-source <file> --our-quote "<our text>"]`.
+  External texts: `capture --url` a Sefaria text-API URL first (host `sefaria.org`; prefer JPS 1917 and the Masoretic Hebrew, both Public Domain;
+  the capture manifest records each version's own licence). Classical Isra'iliyyat Arabic sources are already in OpenITI (Tabari *Tarikh*, SOURCES.md); the Qur'an is `datasets/sources/external/quran-tanzil/`.
+
+Rules (the CLI refuses what it can check; the rest is yours):
+1. **Never present a parallel as the hadith's origin.** A parallel is a text read beside the report. Say what each text says; do not say one came from the other.
+2. **Quote both sides verbatim**: the report's clause (the collection's own wording comes first) and the external text.
+3. **Isra'iliyyat status is the classical tripartite**, reported as the scholars' category and who holds it, never as our judgement:
+   `agrees` (muwafiq: our sources confirm it), `contradicts` (mukhalif), `silent` (maskut anhu: neither). `agrees`/`contradicts` need
+   `--held-by` and a verbatim quote of OUR text (`--our-source`, `--our-quote`) that the parallel is compared with; `silent` needs neither (it may still quote the Islamic text it is read beside with `--our-source`/`--our-quote`). Do not guess: when unsure, `silent`.
+4. **Analysis is didactic and even-handed**, neither built to favour established positions nor to undermine them: what the report says, what the parallel says,
+   where they agree and differ, and the strongest classical and critical readings side by side, each attributed and cited. No verdict language
+   ("proves", "borrowed from", "copied from", "fabricated", "forged", "refutes"): the CLI refuses these. No apologetics. At least ~25 words.
+5. **Trace back to the source collection**: every claim should help a reader find the report in its collection (compiler's text, chain). Cite the collection's wording first.
+6. **Tradition scoping**: a Jewish text is cited as Jewish and a Christian one as Christian (`--tradition`); a parallel never carries a grade; no hadith grade crosses traditions.
+7. Use `relation` honestly: `direct_quote` only if the report quotes the text; `structural_parallel` for a shared pattern; `shared_motif` for a shared subject; `polemical_response` when one answers the other.
+   A relation the quoted text does not truly support is not recorded: write nothing and record `no_source_found` with what you searched.
+
 ## Changelog
 
 - 1.6.3: Imami source list expanded with per-book use notes; added al-Barqi *Rijal* and al-Khu'i *Mu'jam Rijal al-Hadith* to SOURCES.md and the Imami search ladder.
 - 1.6.4 (2026-12-05): affiliation/residence pitfalls from the hidden-row sweep (mawla vs tribe, Hamdan vs Hamadan, entry-bound quotes and locators).
+- 1.6.5 (2026-12-06): §Report context: `motif` and `parallel` writes for report tasks (Isra'iliyyat tripartite as the classical category, even-handed analysis, both sides quoted verbatim, tradition scoping).

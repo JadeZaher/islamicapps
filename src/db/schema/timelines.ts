@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { check, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 import { pipelineBookkeeping, pipelineBookkeepingForeignKeys, restrictForeignKey } from './columns';
 import { hadiths } from './corpus';
-import { evidenceReviewStateEnum } from './enums';
+import { evidenceReviewStateEnum, israIliyyatStatusEnum } from './enums';
 import { citations } from './evidence';
 import { locations } from './history';
 import { narrators } from './narrators';
@@ -149,6 +149,11 @@ export const externalTraditionParallels = pgTable(
     note: text('note'),
     citationId: text('citation_id').notNull(),
     reviewState: evidenceReviewStateEnum('review_state').notNull().default('candidate_only'),
+    /** 0035: the clause of the report the external text parallels (a substring of hadiths.text_ar, diacritic-folded), bound to the Arabic by hash. */
+    hadithQuoteAr: text('hadith_quote_ar'),
+    boundArabicSha256: text('bound_arabic_sha256'),
+    /** 0035: classical tripartite verdict on the parallel (agrees with / contradicts / is silent about our sources); NULL = not assessed. */
+    israIliyyatStatus: israIliyyatStatusEnum('isra_iliyyat_status'),
     ...pipelineBookkeeping(),
   },
   (table) => [

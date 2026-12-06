@@ -23,11 +23,14 @@ import type {
   NarratorTimeline,
   PlaceClaim,
   PlaceSnapshotEntry,
+  ReportMotifEntry,
+  SubjectLinkedEvent,
   TimelineAudience,
   TimelineCitation,
   TimelineTemporalAssertion,
   TimelineTrackCategory,
   TimelineTrackEntry,
+  YearRange,
 } from './timeline-contracts';
 import {
   buildLifespan,
@@ -40,6 +43,7 @@ import {
   spanOfLifespans,
   yearClaim,
 } from './timeline-rules';
+import { MOTIF_VOCABULARY, motifSlugOfTagId } from './motif-vocabulary';
 import { oneRow } from './sql-helpers';
 import { hadithRelationsFor, isCuratorVisibility, PUBLIC_VISIBILITY, type ReadVisibility } from './visibility';
 
@@ -179,7 +183,7 @@ function temporalAssertionsSubquery(audience: TimelineAudience, subjectColumn: '
     ), '[]'::json)`;
 }
 
-function eventsWithin(audience: TimelineAudience, withGrid = false): SQL {
+function eventsWithin(audience: TimelineAudience, withGrid = false, trackCategories?: string[]): SQL {
   const review = audience === 'review';
   const source = review
     ? sql`(select e.*, e.start_year_hijri as event_start, coalesce(e.end_year_hijri, e.start_year_hijri) as event_end
@@ -211,7 +215,8 @@ function eventsWithin(audience: TimelineAudience, withGrid = false): SQL {
     left join citations c on c.id = e.citation_id and c.retired_at is null
       ${review ? sql`` : sql`and ${publicCitation('c')}`}
     left join bibliographic_works bw on bw.id = c.work_id and bw.retired_at is null
-    left join editions ed on ed.id = c.edition_id and ed.retired_at is null`;
+    left join editions ed on ed.id = c.edition_id and ed.retired_at is null
+    ${withGrid && trackCategories?.length ? sql`where tt.category in (${sql.join(trackCategories.map((category) => sql`${category}`), sql`, `)})` : sql``}`;
 }
 
 function timelineTracksQuery(): SQL {
@@ -320,6 +325,7 @@ function externalParallelsForHadiths(audience: TimelineAudience): SQL {
              'id', ep.id, 'hadith_id', ep.hadith_id, 'tradition_source', ep.tradition_source,
              'relation_type', ep.relation_type, 'source_work', ep.source_work,
              'locator', ep.locator, 'note', ep.note, 'review_state', ep.review_state,
+             'hadith_quote_ar', ep.hadith_quote_ar, 'isra_iliyyat_status', ep.isra_iliyyat_status,
              'citation', case when c.id is not null then json_build_object(
                'id', c.id, 'work_title', bw.title, 'work_title_ar', bw.title_ar, 'author', bw.author,
                'edition', nullif(concat_ws(', ', ed.editor, ed.publisher, ed.year), ''),
@@ -330,12 +336,35 @@ function externalParallelsForHadiths(audience: TimelineAudience): SQL {
            ) order by ep.tradition_source, ep.source_work, ep.id), '[]'::json)
     from external_tradition_parallels ep
     join requested r on r.hadith_id = ep.hadith_id
+    join hadiths rh on rh.id = ep.hadith_id
     left join citations c on c.id = ep.citation_id and c.retired_at is null
       ${review ? sql`` : sql`and ${publicCitation('c')}`}
     left join bibliographic_works bw on bw.id = c.work_id and bw.retired_at is null
     left join editions ed on ed.id = c.edition_id and ed.retired_at is null
     where ep.retired_at is null
-      ${review ? sql`` : sql`and ep.review_state in ${PUBLIC_ROW_STATES} and c.id is not null`}`;
+      ${review ? sql`` : sql`and ep.review_state in ${PUBLIC_ROW_STATES} and c.id is not null and ${boundToCurrentArabic('ep.bound_arabic_sha256', 'rh')}`}`;
+}
+
+/** Report-context rows are bound to the Arabic they were read from; a changed text hides them until re-reviewed. NULL = a row that predates the binding. */
+function boundToCurrentArabic(hashColumn: string, hadithAlias: string): SQL {
+  const column = sql.raw(hashColumn);
+  return sql`(${column} is null or ${column} = encode(sha256(convert_to(${sql.raw(hadithAlias)}.text_ar, 'UTF8')), 'hex'))`;
+}
+
+/** Motif tags of the requested reports: public only when agent/human reviewed, the clause still in the report, and the tag live. */
+function motifsForHadiths(audience: TimelineAudience): SQL {
+  const review = audience === 'review';
+  return sql`
+    select coalesce(json_agg(json_build_object(
+             'id', hm.id::text, 'hadith_id', hm.hadith_id, 'motif_tag_id', mt.id, 'name', mt.name, 'description', mt.description,
+             'quote_ar', hm.quote_ar, 'review_state', hm.review_state
+           ) order by hm.hadith_id, mt.id), '[]'::json)
+    from hadith_motif_tags hm
+    join requested r on r.hadith_id = hm.hadith_id
+    join hadiths rh on rh.id = hm.hadith_id
+    join motif_tags mt on mt.id = hm.motif_tag_id and mt.retired_at is null
+    where hm.retired_at is null and hm.quote_ar is not null
+      ${review ? sql`` : sql`and hm.review_state in ${PUBLIC_ROW_STATES} and hm.bound_arabic_sha256 = encode(sha256(convert_to(rh.text_ar, 'UTF8')), 'hex')`}`;
 }
 
 function epochsWithin(audience: TimelineAudience): SQL {
@@ -639,6 +668,25 @@ function toParallel(row: Row): ExternalTraditionParallelEntry {
     note: textOrNull(row.note),
     review_state: String(row.review_state ?? 'candidate_only'),
     citation: toCitation(row.citation),
+    hadith_quote_ar: textOrNull(row.hadith_quote_ar),
+    isra_iliyyat_status: (textOrNull(row.isra_iliyyat_status) as ExternalTraditionParallelEntry['isra_iliyyat_status']) ?? null,
+  };
+}
+
+/** Only vocabulary tags (motif:gf:<slug>) carry a subject track; a curator-made tag is listed without one. */
+function toMotif(row: Row): ReportMotifEntry {
+  const tagId = String(row.motif_tag_id);
+  const slug = motifSlugOfTagId(tagId);
+  const definition = slug ? MOTIF_VOCABULARY[slug] : undefined;
+  return {
+    id: String(row.id),
+    hadith_id: String(row.hadith_id),
+    slug: slug ?? tagId,
+    name: String(row.name),
+    name_ar: definition?.nameAr ?? null,
+    track: definition?.track ?? null,
+    quote_ar: String(row.quote_ar),
+    review_state: String(row.review_state ?? 'candidate_only'),
   };
 }
 
@@ -679,6 +727,23 @@ function emptyLifespan(): Lifespan {
   return { birth: null, death: null, claims: [], competing: false };
 }
 
+/** At most this many of a narrator's reports are searched for parallels (newest rows first); the page lists what they carry. */
+export const MAX_NARRATOR_PARALLEL_REPORTS = 25;
+
+/** Reports the narrator transmits (standing identity, visible to this audience) that carry a live parallel row. The review/public gate is applied by `externalParallelsForHadiths`. */
+function narratorParallelReports(narratorId: string, visibility: ReadVisibility): SQL {
+  const relations = hadithRelationsFor(visibility);
+  return sql`
+    select ep.hadith_id
+    from external_tradition_parallels ep
+    where ep.retired_at is null
+      and exists (select 1 from chain_mentions m where m.hadith_id = ep.hadith_id and m.narrator_id = ${narratorId} and m.retired_at is null)
+      and exists (select 1 from ${relations.hadiths} h where h.id = ep.hadith_id and ${relations.liveHadith})
+    group by ep.hadith_id
+    order by ep.hadith_id
+    limit ${MAX_NARRATOR_PARALLEL_REPORTS}`;
+}
+
 /** Lifespan, generation, places, and the eras and events related to the life, for one narrator. */
 export async function getNarratorTimeline(narratorId: string, visibility: ReadVisibility = PUBLIC_VISIBILITY): Promise<NarratorTimeline> {
   const audience = audienceFor(visibility);
@@ -692,10 +757,12 @@ export async function getNarratorTimeline(narratorId: string, visibility: ReadVi
     residences: Row[] | null;
     affiliations: Row[] | null;
     place_snapshots: Row[] | null;
+    parallels: Row[] | null;
   }>(sql`
     with ids as (select ${narratorId}::text as narrator_id),
          facts as (${narratorFacts(audience)}),
-         window_bounds as (${WINDOW})
+         window_bounds as (${WINDOW}),
+         requested as (${withGrid ? narratorParallelReports(narratorId, visibility) : sql`select null::text as hadith_id where false`})
     select (select to_jsonb(f) from facts f) as facts,
            (${eventsWithin(audience, withGrid)}) as events,
            ${withEpochs ? sql`(${epochsWithin(audience)})` : sql`null::json`} as epochs,
@@ -703,7 +770,8 @@ export async function getNarratorTimeline(narratorId: string, visibility: ReadVi
            ${withGrid ? sql`(${timelineTracksQuery()})` : sql`null::json`} as tracks,
            ${withGrid ? sql`(${narratorResidencesQuery(audience)})` : sql`null::json`} as residences,
            ${withGrid ? sql`(${narratorAffiliationsQuery(audience)})` : sql`null::json`} as affiliations,
-           ${withGrid ? sql`(${placeSnapshotsWithin(audience)})` : sql`null::json`} as place_snapshots
+           ${withGrid ? sql`(${placeSnapshotsWithin(audience)})` : sql`null::json`} as place_snapshots,
+           ${withGrid ? sql`(${externalParallelsForHadiths(audience)})` : sql`null::json`} as parallels
   `);
   const facts = row?.facts ? toFacts(row.facts) : null;
   const lifespan = facts?.lifespan ?? emptyLifespan();
@@ -724,10 +792,32 @@ export async function getNarratorTimeline(narratorId: string, visibility: ReadVi
     residences: (row?.residences ?? []).map(toResidence),
     affiliations: (row?.affiliations ?? []).map(toAffiliation),
     place_snapshots: (row?.place_snapshots ?? []).map(toPlaceSnapshot),
-    parallels: [],
+    parallels: (row?.parallels ?? []).map(toParallel),
     timelines_grid_available: withGrid,
     epochs_available: withEpochs,
   };
+}
+
+/** At most this many events per motif (earliest first): the subject lane stays a short list, not a second timeline. */
+export const SUBJECT_EVENTS_PER_MOTIF = 12;
+
+/**
+ * Published events on the track a motif maps to (`MOTIF_VOCABULARY[slug].track`), up to the end of the narrators' window, labelled
+ * `linked_by: 'subject'`. An event overlapping the window also appears in `events`; `in_lifetime` says so. No motif, no track or no
+ * window: nothing (a subject link never invents a date range).
+ */
+async function subjectLinkedEvents(audience: TimelineAudience, motifs: ReportMotifEntry[], span: YearRange | null): Promise<SubjectLinkedEvent[]> {
+  const tracked = motifs.filter((motif) => motif.track !== null);
+  if (tracked.length === 0 || !span) return [];
+  const categories = [...new Set(tracked.map((motif) => motif.track as string))];
+  const row = await oneRow<{ events: Row[] | null }>(sql`
+    with window_bounds as (select -1000::int as lo, ${span.max}::int as hi)
+    select (${eventsWithin(audience, true, categories)}) as events`);
+  const events = (row?.events ?? []).map(toEvent);
+  return tracked.flatMap((motif) => events
+    .filter((event) => event.track_category === motif.track)
+    .slice(0, SUBJECT_EVENTS_PER_MOTIF)
+    .map((event): SubjectLinkedEvent => ({ linked_by: 'subject', motif, in_lifetime: event.start <= span.max && (event.end ?? event.start) >= span.min, event })));
 }
 
 const IDENTITY_BASIS_LABELS: Record<string, string> = {
@@ -804,6 +894,7 @@ export async function getChainFamilyTimeline(hadithIds: string[], visibility: Re
     affiliations: Row[] | null;
     place_snapshots: Row[] | null;
     parallels: Row[] | null;
+    motifs: Row[] | null;
   }>(sql`
     with requested as (select jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) as hadith_id),
          mentions as (${sources.mentions}),
@@ -822,7 +913,8 @@ export async function getChainFamilyTimeline(hadithIds: string[], visibility: Re
            ${withGrid ? sql`(${narratorResidencesQuery(audience)})` : sql`null::json`} as residences,
            ${withGrid ? sql`(${narratorAffiliationsQuery(audience)})` : sql`null::json`} as affiliations,
            ${withGrid ? sql`(${placeSnapshotsWithin(audience)})` : sql`null::json`} as place_snapshots,
-           ${withGrid ? sql`(${externalParallelsForHadiths(audience)})` : sql`null::json`} as parallels
+           ${withGrid ? sql`(${externalParallelsForHadiths(audience)})` : sql`null::json`} as parallels,
+           ${withGrid ? sql`(${motifsForHadiths(audience)})` : sql`null::json`} as motifs
   `);
 
   const factsById = new Map((row?.facts ?? []).map((facts) => [String(facts.narrator_id), toFacts(facts)]));
@@ -878,6 +970,10 @@ export async function getChainFamilyTimeline(hadithIds: string[], visibility: Re
   });
   chains.sort((left, right) => ids.indexOf(left.hadith_id) - ids.indexOf(right.hadith_id) || left.branch - right.branch);
 
+  const motifs = (row?.motifs ?? []).map(toMotif);
+  const familySpan = spanOfLifespans(chains.flatMap((chain) => chain.transmitters.map((transmitter) => transmitter.lifespan)));
+  const subjectEvents = withGrid ? await subjectLinkedEvents(audience, motifs, familySpan) : [];
+
   const hadiths = row?.hadiths ?? [];
   return {
     audience,
@@ -893,6 +989,8 @@ export async function getChainFamilyTimeline(hadithIds: string[], visibility: Re
     affiliations: (row?.affiliations ?? []).map(toAffiliation),
     place_snapshots: (row?.place_snapshots ?? []).map(toPlaceSnapshot),
     parallels: (row?.parallels ?? []).map(toParallel),
+    motifs,
+    subject_events: subjectEvents,
     timelines_grid_available: withGrid,
     epochs_available: withEpochs,
   };

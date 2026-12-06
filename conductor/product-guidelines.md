@@ -7,7 +7,7 @@
 ## Brand Voice & Tone
 
 - **Precise**: Use correct Islamic terminology (isnad, matn, tabaqah, rijal, etc.) without dumbing it down — link to explanations instead
-- **Neutral on contested matters**: Present scholarly positions without editorializing; show *that* scholars disagree and *why*, not which side is "correct"
+- **Neutral on contested matters**: Present scholarly positions without editorializing; show *that* scholars disagree and *why*, not which side is "correct". Full rules for analysis, context and parallels: `editorial-standard.md`.
 - **Accessible but not patronizing**: Write for a serious Muslim who may not have formal seminary training, not for a PhD, and not for someone who needs everything explained from scratch
 - **No clickbait, no sensationalism**: Especially important given the sensitivity of comparative religion topics
 

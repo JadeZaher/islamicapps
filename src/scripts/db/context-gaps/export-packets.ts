@@ -5,6 +5,8 @@
  *
  * Usage: npx tsx src/scripts/db/context-gaps/export-packets.ts --database production --confirm-production
  *          [--out datasets/hadith-data/context-gaps/packets] [--batch 40]
+ *        npx tsx src/scripts/db/context-gaps/export-packets.ts --database production --confirm-production --reports
+ *          (report-context lane only: report-packets.jsonl, report-tasks.jsonl and the priority spec; the live narrator/topic files are not touched)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +14,7 @@ import postgres from 'postgres';
 import { connectionOptions } from '../../../db/connection-options';
 import { resolveTargetDatabase } from '../../../db/target-database';
 import { NARRATOR_SCOPE_SQL } from './count-narrators';
+import { MOTIF_SLUGS } from '../../../db/queries/motif-vocabulary';
 import { REPO_ROOT } from './sources';
 
 type Row = Record<string, unknown>;
@@ -49,6 +52,52 @@ function argument(argv: readonly string[], name: string): string | undefined {
   return index >= 0 ? argv[index + 1] : undefined;
 }
 
+/** Pilot report and the subject selector of the first sweep (owner request 2026-12-06). */
+export const REPORT_PILOT_ID = 'hadith:k6:3312';
+/** Normalised Arabic: Bani/Banu Isra'il in any case ending, alef-hamza folded. */
+export const BANU_ISRAIL_SQL = `h.text_ar_normalized ~ 'بن[يوى] ا?سرا?ئيل'`;
+export const REPORT_FIELDS = ['parallels', 'motifs'] as const;
+
+/** Report-context packets (read-only): public reports about Banu Isra'il, the pilot first. Does not touch the live drive's packets or ledgers. */
+async function exportReportPackets(db: postgres.Sql, outDir: string): Promise<void> {
+  const rows = await db.begin('read only', async (tx) => {
+    await tx`set local statement_timeout = '120s'`;
+    return tx.unsafe(`select h.id, h.text_ar, h.hadith_no, col.name as collection, t.code::text as tradition,
+        (select coalesce(json_agg(json_build_object('slug', mt.id, 'state', hm.review_state::text)), '[]') from hadith_motif_tags hm join motif_tags mt on mt.id = hm.motif_tag_id where hm.hadith_id = h.id and hm.retired_at is null) as motifs,
+        (select coalesce(json_agg(json_build_object('id', ep.id, 'tradition_source', ep.tradition_source, 'source_work', ep.source_work, 'state', ep.review_state::text)), '[]') from external_tradition_parallels ep where ep.hadith_id = h.id and ep.retired_at is null) as parallels
+      from public_hadiths h join collections col on col.id = h.collection_id join traditions t on t.id = h.tradition_id
+      where ${BANU_ISRAIL_SQL} or h.id = '${REPORT_PILOT_ID}'
+      order by (h.id = '${REPORT_PILOT_ID}') desc, t.code::text, col.name, h.collection_sort_key, h.id`);
+  });
+  const packets = rows.map((row) => ({
+    packet_id: `report:${row.id}`, hadith_id: row.id, tradition: row.tradition, collection: row.collection, hadith_no: row.hadith_no, text_ar: row.text_ar,
+    fields: REPORT_FIELDS, motif_vocabulary: MOTIF_SLUGS, existing: { motifs: row.motifs, parallels: row.parallels },
+  }));
+  const tasks = packets.map((packet) => ({ task_id: packet.packet_id, kind: 'report', hadith_id: packet.hadith_id, fields: [...REPORT_FIELDS] }));
+  mkdirSync(outDir, { recursive: true });
+  const jsonl = (items: unknown[]) => items.map((item) => JSON.stringify(item)).join('\n') + '\n';
+  writeFileSync(join(outDir, 'report-packets.jsonl'), jsonl(packets));
+  writeFileSync(join(outDir, 'report-tasks.jsonl'), jsonl(tasks));
+  const byTradition: Record<string, number> = {};
+  for (const packet of packets) byTradition[String(packet.tradition)] = (byTradition[String(packet.tradition)] ?? 0) + 1;
+  const spec = {
+    spec: 'report-context-priority', version: 1, generated_at: new Date().toISOString(),
+    note: 'Order for the report-context lane (BRIEF-worker.md §Report context). Not a drive ledger: nothing here is scheduled until a run takes these tasks.',
+    fields: [...REPORT_FIELDS],
+    tiers: [
+      { tier: 0, name: 'pilot', task_ids: [`report:${REPORT_PILOT_ID}`], why: 'Sahih al-Bukhari 3455: prophets governing Banu Israil, finality of prophethood, caliphs, baya' },
+      { tier: 1, name: 'banu-israil-reports', selector: 'public reports whose normalised Arabic names Banu Israil (بني/بنو/بنى إسرائيل)', count: packets.length, by_tradition: byTradition,
+        order: 'tradition, collection, source order', packets: 'datasets/hadith-data/context-gaps/packets/report-packets.jsonl', tasks: 'datasets/hadith-data/context-gaps/packets/report-tasks.jsonl' },
+    ],
+    sources: { external_texts: ['sefaria.org (JPS 1917 / Tanach, per-version licence in the capture manifest)'], islamic_texts: ['OpenITI Tabari Tarikh', "Tanzil Quran"] },
+  };
+  const specPath = join(REPO_ROOT, 'reviews/ai/context-gaps/runs/report-context-priority.json');
+  mkdirSync(join(REPO_ROOT, 'reviews/ai/context-gaps/runs'), { recursive: true });
+  writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
+`);
+  console.log(JSON.stringify({ report_packets: packets.length, by_tradition: byTradition, spec: 'reviews/ai/context-gaps/runs/report-context-priority.json' }, null, 1));
+}
+
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const outDir = join(REPO_ROOT, argument(argv, 'out') ?? 'datasets/hadith-data/context-gaps/packets');
@@ -56,6 +105,7 @@ async function main(): Promise<void> {
   const target = resolveTargetDatabase(argv, { required: true });
   const db = postgres(target.url, { ...connectionOptions(target.url, 1), onnotice: () => {} });
   try {
+    if (argv.includes('--reports')) { await exportReportPackets(db, outDir); return; }
     const data = await db.begin('read only', async (tx) => {
       await tx`set local statement_timeout = '300s'`;
       const narrators = await tx.unsafe(`with ${NARRATOR_SCOPE_SQL},

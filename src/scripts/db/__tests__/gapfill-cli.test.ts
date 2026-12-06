@@ -160,6 +160,64 @@ async function main(): Promise<void> {
       const open = await tx`select 1 from context_gap_outcomes where subject_id = ${JABIR} and field = 'affiliations' and retired_at is null`;
       assert.equal(open.length, 0);
 
+      // Flow 8: report context (0035). A motif is tagged from a clause of the report; a clause not in the Arabic is refused;
+      // the writer cannot review its own row; a second agent's review publishes it (agent_reviewed).
+      const REPORT = 'hadith:k6:3312'; // Sahih al-Bukhari 3455: «كانت بنو إسرائيل تسوسهم الأنبياء ... لا نبي بعدي ... فوا ببيعة الأول فالأول»
+      // Clean slate (rolled back): the real pilot rows for this report already exist and are reviewed, hence frozen.
+      await tx`delete from hadith_motif_tags where hadith_id = ${REPORT}`;
+      await tx`delete from external_tradition_parallels where hadith_id = ${REPORT} and id like 'etp:gf:%'`;
+      const WRITER = ['--run', 'flowtest', '--agent', 'writer'];
+      const VERIFIER = ['--run', 'flowtest', '--agent', 'verifier'];
+      await refuses(tx, /does not occur in the Arabic/, 'motif', '--hadith', REPORT, '--tag', 'bay-a', '--quote', 'جملة ليست في هذا الحديث', ...WRITER);
+      await refuses(tx, /--tag must be one of/, 'motif', '--hadith', REPORT, '--tag', 'not-in-vocabulary', '--quote', 'لا نبي بعدي', ...WRITER);
+      const motif = await run(tx, 'motif', '--hadith', REPORT, '--tag', 'prophethood-finality', '--quote', 'وإنه لا نبي بعدي', ...WRITER);
+      assert.equal(motif.created, true);
+      assert.equal((await run(tx, 'motif', '--hadith', REPORT, '--tag', 'prophethood-finality', '--quote', 'وإنه لا نبي بعدي', ...WRITER)).id, motif.id); // idempotent
+      const [tagRow] = await tx`select t.name, t.origin::text as origin, m.review_state::text as state, length(m.bound_arabic_sha256) as sha_len
+        from hadith_motif_tags m join motif_tags t on t.id = m.motif_tag_id where m.id = ${Number(motif.id)}`;
+      assert.deepEqual({ ...tagRow }, { name: 'Finality of prophethood', origin: 'ai_research', state: 'candidate_only', sha_len: 64 });
+      await refuses(tx, /a different --agent must review/, 'review', '--table', 'motifs', '--id', String(motif.id), '--claim-checked', ...WRITER);
+      await run(tx, 'review', '--table', 'motifs', '--id', String(motif.id), '--claim-checked', ...VERIFIER);
+      const [motifAfter] = await tx`select review_state::text as state from hadith_motif_tags where id = ${Number(motif.id)}`;
+      assert.equal(motifAfter.state, 'agent_reviewed');
+      await refuses(tx, /never overwritten/, 'motif', '--hadith', REPORT, '--tag', 'prophethood-finality', '--quote', 'لا نبي بعدي', ...WRITER);
+
+      // Flow 9: a cited parallel. The external text is an agent-saved Sefaria page (captured under the allowlisted host); the report clause is
+      // verified against hadiths.text_ar; "agrees" needs a scholar who holds the category and a quote of OUR text; verdict language is refused.
+      const sefariaPage = join(REPO_ROOT, SCRATCH, 'sefaria.json');
+      writeFileSync(sefariaPage, JSON.stringify({ ref: 'I Samuel 8:4-7', versions: [{ versionTitle: 'The Holy Scriptures: A New Translation (JPS 1917)', license: 'Public Domain',
+        text: ['And the LORD said unto Samuel: Hearken unto the voice of the people in all that they say unto thee'] }] }));
+      const sefariaUrl = 'https://www.sefaria.org/api/v3/texts/I_Samuel.8.7?version=english';
+      await run(tx, 'capture', '--url', sefariaUrl, '--saved-file', sefariaPage);
+      const evenHanded = 'The report, in the collection\'s wording, says Banu Isra\'il were led by prophets, one succeeding another. The passage in 1 Samuel 8 has the elders asking Samuel for a king while he is judge; '
+        + 'it speaks of a judge-prophet and a request for a king, where the report speaks of prophets and of caliphs after the Prophet. Classical commentators and critical scholars read the relation differently.';
+      const parallelArgs = ['parallel', '--hadith', REPORT, '--tradition', 'jewish', '--relation', 'structural_parallel', '--isra-iliyyat', 'silent',
+        '--hadith-quote', 'كانت بنو إسرائيل تسوسهم الأنبياء', '--url', sefariaUrl, '--quote', 'Hearken unto the voice of the people in all that they say unto thee',
+        '--source-work', 'The Holy Scriptures: A New Translation (JPS 1917) (via Sefaria)', '--locator', '1 Samuel 8:7', '--analysis', evenHanded];
+      await refuses(tx, /verdict language/, ...parallelArgs.map((arg) => (arg === evenHanded ? `${evenHanded} This proves the report was borrowed from it.` : arg)), ...WRITER);
+      await refuses(tx, /does not occur in the Arabic/, ...parallelArgs.map((arg) => (arg === 'كانت بنو إسرائيل تسوسهم الأنبياء' ? 'كانت بنو إسرائيل تسوسهم الملوك' : arg)), ...WRITER);
+      await refuses(tx, /needs --held-by/, ...parallelArgs.map((arg) => (arg === 'silent' ? 'agrees' : arg)), ...WRITER);
+      const parallel = await run(tx, ...parallelArgs, '--tradition', 'jewish', ...WRITER);
+      const [parallelRow] = await tx`select p.tradition_source, p.isra_iliyyat_status::text as status, p.review_state::text as state, p.hadith_quote_ar, p.note, c.claim_meta->>'tradition' as claim_tradition, c.claim_meta->>'license' as licence
+        from external_tradition_parallels p join citations c on c.id = p.citation_id where p.id = ${String(parallel.id)}`;
+      assert.equal(parallelRow.tradition_source, 'biblical');
+      assert.equal(parallelRow.status, 'MASKUT_ANHU');
+      assert.equal(parallelRow.state, 'candidate_only');
+      assert.equal(parallelRow.claim_tradition, 'jewish');
+      assert.match(String(parallelRow.note), /Report, in the collection's wording: «كانت بنو إسرائيل تسوسهم الأنبياء»/);
+      assert.equal((await run(tx, ...parallelArgs, ...WRITER)).id, parallel.id); // idempotent on (report, citation)
+      await refuses(tx, /a different --agent must review/, 'review', '--table', 'parallels', '--id', String(parallel.id), '--claim-checked', ...WRITER);
+      await run(tx, 'review', '--table', 'parallels', '--id', String(parallel.id), '--claim-checked', ...VERIFIER);
+      const [parallelAfter] = await tx`select p.review_state::text as state, c.review_state::text as cstate from external_tradition_parallels p join citations c on c.id = p.citation_id where p.id = ${String(parallel.id)}`;
+      assert.deepEqual({ ...parallelAfter }, { state: 'agent_reviewed', cstate: 'agent_reviewed' });
+      // A reviewed parallel is never overwritten; "agrees" is a second row (other quote) with our side quoted and attributed: the Qur'an text (Tanzil) is the file the parallel is compared with.
+      const agreeing = await run(tx, ...parallelArgs.map((arg) => (arg === 'silent' ? 'agrees' : arg.startsWith('Hearken unto') ? 'And the LORD said unto Samuel' : arg)), '--held-by', 'classical tripartite rule (Ibn Kathir, introduction to the Tafsir)',
+        '--our-source', 'datasets/sources/external/quran-tanzil/quran-simple-clean.txt', '--our-quote', 'ابعث لنا ملكا نقاتل في سبيل الله',
+        '--locator', '1 Samuel 8:7 (agrees variant)', ...WRITER);
+      const [agreeRow] = await tx`select isra_iliyyat_status::text as status, note from external_tradition_parallels where id = ${String(agreeing.id)}`;
+      assert.equal(agreeRow.status, 'MUWAFIQ');
+      assert.match(String(agreeRow.note), /as applied by classical tripartite rule[\s\S]*Compared with: «ابعث لنا ملكا نقاتل في سبيل الله»/);
+
       // Flow 5: --dry-run validates and leaves nothing behind.
       await run(tx, 'affiliation', '--narrator', JABIR, '--kind', 'tribe', '--label', 'Azd (dry)', '--source', MIZZI, '--quote', '866 - ع: جابر بن زيد الأزدي', '--dry-run', ...RUN);
       const [{ n: dry }] = await tx`select count(*)::int as n from narrator_affiliations where narrator_id = ${JABIR} and label = 'Azd (dry)'`;

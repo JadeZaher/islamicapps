@@ -1,6 +1,6 @@
 /**
  * Flow tests for Context Layers (timelines-and-contact-grid_20261127, Phase 4 / 0026):
- * - All 8 toggleable Context Layers (all off by default, clean initial view)
+ * - All 8 toggleable Context Layers (every layer with data on by default; empty layers have no toggle)
  * - Pre-Hijri / BCE year formatting (BH / c. CE / c. BCE)
  * - Attested vs. Contextual separation
  * - `social_norms` and `material_culture` rendering on place snapshots & thematic layers
@@ -361,8 +361,8 @@ check('pre-Hijri / BCE year formatting renders BH, c. CE, and c. BCE cleanly', (
   assert.equal(formatContextInterval({ start: -53, end: null }), 'from 53 BH (c. 571 CE)');
 });
 
-check('default view keeps all 8 Context Layers toggled off (uncluttered initial render)', () => {
-  const html = renderToStaticMarkup(
+check('default view turns on every layer that has data, and hides the toggle of a layer with none', () => {
+  const full = renderToStaticMarkup(
     React.createElement(ContextLayers, {
       audience: 'public',
       events: SAMPLE_EVENTS,
@@ -372,19 +372,34 @@ check('default view keeps all 8 Context Layers toggled off (uncluttered initial 
       parallels: SAMPLE_PARALLELS,
     }),
   );
-
-  assert.ok(html.includes('Political'));
-  assert.ok(html.includes('Places &amp; Demographics'));
-  assert.ok(html.includes('Tech &amp; Writing'));
-  assert.ok(html.includes('Parallels &amp; Isra&#x27;iliyyat'));
-  assert.ok(html.includes('Social &amp; Gender Norms'));
-  assert.ok(html.includes('Myths, Poetry &amp; Art'));
-  assert.ok(html.includes('Food &amp; Agriculture'));
-  assert.ok(html.includes('Economic Tensions'));
-  assert.equal((html.match(/aria-pressed="false"/g) ?? []).length, 8);
+  assert.equal((full.match(/aria-pressed="true"/g) ?? []).length, 8);
+  assert.equal((full.match(/aria-pressed="false"/g) ?? []).length, 0);
   for (const layer of CONTEXT_LAYERS) {
-    assert.ok(!html.includes(`data-layer="${layer.id}"`), `Layer ${layer.id} should be off by default`);
+    assert.ok(full.includes(`data-layer="${layer.id}"`), `Layer ${layer.id} should be on by default`);
   }
+
+  const politicalOnly = renderToStaticMarkup(
+    React.createElement(ContextLayers, { audience: 'public', events: [SAMPLE_EVENTS[0]] }),
+  );
+  assert.equal((politicalOnly.match(/aria-pressed=/g) ?? []).length, 1);
+  assert.ok(politicalOnly.includes('data-layer="political"'));
+  assert.ok(!politicalOnly.includes('data-layer="tech"'));
+
+  const nothing = renderToStaticMarkup(React.createElement(ContextLayers, { audience: 'public', events: [] }));
+  assert.equal(nothing, '');
+});
+
+check('an attribution names the narrators an event or parallel belongs to', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(ContextLayers, {
+      audience: 'public',
+      events: [SAMPLE_EVENTS[0]],
+      parallels: [SAMPLE_PARALLELS[0]],
+      attributions: { 'evt-pol': ['Sufyan', 'Ibn Abi Layla'], 'par-1': ['Sufyan'] },
+    }),
+  );
+  assert.ok(html.includes('for Sufyan, Ibn Abi Layla'));
+  assert.ok(html.includes('for Sufyan'));
 });
 
 check('toggling all 8 layers on renders attested vs. contextual separation, social_norms, material_culture, and BH/BCE dates', () => {
@@ -483,13 +498,13 @@ check('timeline.ts strictly gates candidate_only and unreviewed citations to rev
 
   const requiredGuards = [
     'from narrator_residences nr',
-    'nr.review_state in ${REVIEWED_CITATION} and c.id is not null',
+    'nr.review_state in ${PUBLIC_ROW_STATES} and c.id is not null',
     'from narrator_affiliations na',
-    'na.review_state in ${REVIEWED_CITATION} and c.id is not null',
+    'na.review_state in ${PUBLIC_ROW_STATES} and c.id is not null',
     'from place_snapshots ps',
-    'ps.review_state in ${REVIEWED_CITATION} and c.id is not null',
+    'ps.review_state in ${PUBLIC_ROW_STATES} and c.id is not null',
     'from external_tradition_parallels ep',
-    'ep.review_state in ${REVIEWED_CITATION} and c.id is not null',
+    'ep.review_state in ${PUBLIC_ROW_STATES} and c.id is not null',
     'ps.social_norms',
     'ps.material_culture',
   ];

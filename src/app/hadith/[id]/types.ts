@@ -151,4 +151,6 @@ export interface HadithClientPageProps {
     family?: ReportFamily | null;
     /** Server-rendered chain timeline (history lane's ChainFamilyTimelineSection), mounted after the isnad. */
     timeline?: React.ReactNode;
+    /** Server-rendered context derived from the chain's narrators, shown between the report text and the isnad. */
+    context?: React.ReactNode;
 }

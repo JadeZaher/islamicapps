@@ -21,7 +21,10 @@ export interface ContextLayersProps {
   affiliations?: NarratorAffiliationEntry[];
   placeSnapshots?: PlaceSnapshotEntry[];
   parallels?: ExternalTraditionParallelEntry[];
+  /** Layers shown on first render. Omitted: every layer that has data. */
   initialLayers?: TimelineContextLayer[];
+  /** Narrators an event or parallel (by id) belongs to, shown after the entry: the hadith-level composition. */
+  attributions?: Record<string, string[]>;
 }
 
 export const CONTEXT_LAYERS: Array<{ id: TimelineContextLayer; label: string }> = [
@@ -131,7 +134,12 @@ function formatStructuredRecord(record: Record<string, unknown> | null | undefin
   return entries.map(([k, v]) => `${k.replace(/_/g, ' ')}: ${formatValue(v)}`).join('; ');
 }
 
-function EventList({ events }: { events: EventEntry[] }) {
+function ForNarrators({ names }: { names: string[] | undefined }) {
+  if (!names || names.length === 0) return null;
+  return <span className={styles.basis}> · for {names.join(', ')}</span>;
+}
+
+function EventList({ events, attributions }: { events: EventEntry[]; attributions?: Record<string, string[]> }) {
   return (
     <ul className={styles.list}>
       {events.map((event) => (
@@ -140,6 +148,7 @@ function EventList({ events }: { events: EventEntry[] }) {
           <div>
             <span>{event.name}</span>
             {event.location_name && <span className={styles.basis}> · {event.location_name}</span>}
+            <ForNarrators names={attributions?.[event.id]} />
             {event.citation && (
               <>
                 {' · '}
@@ -161,9 +170,11 @@ export function ContextLayers({
   affiliations = [],
   placeSnapshots = [],
   parallels = [],
-  initialLayers = [],
+  initialLayers,
+  attributions,
 }: ContextLayersProps) {
-  const [active, setActive] = useState<Set<TimelineContextLayer>>(() => new Set(initialLayers));
+  // The layers the reader flipped away from their default; everything else follows the data, so a re-render with new props never goes stale.
+  const [flipped, setFlipped] = useState<Set<TimelineContextLayer>>(() => new Set());
 
   const politicalEvents = filterPoliticalEvents(events);
   const techEvents = filterTechEvents(events);
@@ -188,8 +199,13 @@ export function ContextLayers({
     economic_tensions: economicEvents.length,
   };
 
+  // On by default: every layer that has data (or the explicit initial set). A layer with nothing has no toggle.
+  const shown = CONTEXT_LAYERS.filter(({ id }) => counts[id] > 0 || initialLayers?.includes(id));
+  const startsOn = (id: TimelineContextLayer) => (initialLayers ? initialLayers.includes(id) : counts[id] > 0);
+  const active = new Set(shown.map(({ id }) => id).filter((id) => startsOn(id) !== flipped.has(id)));
+
   function toggleLayer(layer: TimelineContextLayer) {
-    setActive((prev) => {
+    setFlipped((prev) => {
       const next = new Set(prev);
       if (next.has(layer)) next.delete(layer);
       else next.add(layer);
@@ -197,12 +213,14 @@ export function ContextLayers({
     });
   }
 
+  if (shown.length === 0) return null;
+
   return (
     <div className={styles.layerSection}>
       <div className={styles.layerHeader}>
         <h3 className={styles.layerTitle}>Context layers</h3>
         <div className={styles.layerBar} role="group" aria-label="Context layers">
-          {CONTEXT_LAYERS.map(({ id, label }) => {
+          {shown.map(({ id, label }) => {
             const isOn = active.has(id);
             const count = counts[id];
             return (
@@ -230,7 +248,7 @@ export function ContextLayers({
           {politicalEvents.length === 0 ? (
             <p className={styles.note}>No political or world events{audience === 'public' ? ' reviewed and cited' : ''} on this span.</p>
           ) : (
-            <EventList events={politicalEvents} />
+            <EventList events={politicalEvents} attributions={attributions} />
           )}
         </div>
       )}
@@ -345,7 +363,7 @@ export function ContextLayers({
                 <span className={styles.layerSubheading}>Demographic &amp; trade shifts</span>
                 <span className={styles.layerContextual}>Contextual</span>
               </div>
-              <EventList events={demographicEvents} />
+              <EventList events={demographicEvents} attributions={attributions} />
             </div>
           )}
 
@@ -364,7 +382,7 @@ export function ContextLayers({
           {techEvents.length === 0 ? (
             <p className={styles.note}>No writing or technological milestones{audience === 'public' ? ' reviewed and cited' : ''} on this span.</p>
           ) : (
-            <EventList events={techEvents} />
+            <EventList events={techEvents} attributions={attributions} />
           )}
         </div>
       )}
@@ -386,6 +404,7 @@ export function ContextLayers({
                     <span>{item.source_work}</span>
                     {item.locator && <span className={styles.basis}> · {item.locator}</span>}
                     <span className={styles.basis}> · {formatRole(item.relation_type)}</span>
+                    <ForNarrators names={attributions?.[item.id]} />
                     {item.review_state === 'candidate_only' && <span className={styles.candidateTag}>candidate</span>}
                     {item.citation && (
                       <>
@@ -408,7 +427,7 @@ export function ContextLayers({
             <span className={styles.layerPanelTitle}>Social &amp; gender norms</span>
             <span className={styles.layerContextual}>Contextual</span>
           </div>
-          {socialGenderEvents.length > 0 && <EventList events={socialGenderEvents} />}
+          {socialGenderEvents.length > 0 && <EventList events={socialGenderEvents} attributions={attributions} />}
           {socialNormSnapshots.length > 0 && (
             <div className={styles.layerSubgroup}>
               <div className={styles.layerPanelHeader}>
@@ -447,7 +466,7 @@ export function ContextLayers({
             <span className={styles.layerPanelTitle}>Myths, poetry &amp; art</span>
             <span className={styles.layerContextual}>Contextual</span>
           </div>
-          {mythsEvents.length > 0 && <EventList events={mythsEvents} />}
+          {mythsEvents.length > 0 && <EventList events={mythsEvents} attributions={attributions} />}
           {mythsParallels.length > 0 && (
             <div className={styles.layerSubgroup}>
               <div className={styles.layerPanelHeader}>
@@ -462,6 +481,7 @@ export function ContextLayers({
                       <span>{item.source_work}</span>
                       {item.locator && <span className={styles.basis}> · {item.locator}</span>}
                       <span className={styles.basis}> · {formatRole(item.relation_type)}</span>
+                      <ForNarrators names={attributions?.[item.id]} />
                       {item.review_state === 'candidate_only' && <span className={styles.candidateTag}>candidate</span>}
                       {item.citation && (
                         <>
@@ -488,7 +508,7 @@ export function ContextLayers({
             <span className={styles.layerPanelTitle}>Food, agriculture &amp; ecology</span>
             <span className={styles.layerContextual}>Contextual</span>
           </div>
-          {foodEvents.length > 0 && <EventList events={foodEvents} />}
+          {foodEvents.length > 0 && <EventList events={foodEvents} attributions={attributions} />}
           {materialCultureSnapshots.length > 0 && (
             <div className={styles.layerSubgroup}>
               <div className={styles.layerPanelHeader}>
@@ -530,7 +550,7 @@ export function ContextLayers({
           {economicEvents.length === 0 ? (
             <p className={styles.note}>No economic or material-life entries{audience === 'public' ? ' reviewed and cited' : ''} on this span.</p>
           ) : (
-            <EventList events={economicEvents} />
+            <EventList events={economicEvents} attributions={attributions} />
           )}
         </div>
       )}
