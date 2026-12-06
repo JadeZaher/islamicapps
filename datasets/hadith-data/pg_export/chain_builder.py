@@ -1766,6 +1766,15 @@ def load_edition_identifications(path: Path = EDITION_PATH) -> dict[tuple[str, t
     return {(item["hadith_id"], (item["bundle_branch"], item["bundle_position"])): item for item in data["identifications"]}
 
 
+RIJAL_PATH = Path(__file__).resolve().parent / "rijal_identifications.json"
+
+
+def load_rijal_identifications(path: Path = RIJAL_PATH) -> dict[tuple[str, tuple[int, int]], dict]:
+    """{(hadith id, (bundle branch, position)): correction} from rijal_identifications.json (build_rijal_identifications.py)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {(item["hadith_id"], (item["bundle_branch"], item["bundle_position"])): item for item in data["identifications"]}
+
+
 MISSING_LINK_YEARS = 120
 
 

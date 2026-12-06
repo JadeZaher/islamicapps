@@ -18,6 +18,7 @@ export const IDENTITY_BASIS_LABEL: Record<IdentityBasis, string> = {
   imam_kunya_candidate: 'a kunya several Imams share; not decided',
   named_in_opening_isnad: "named by the work's own opening isnad (report No. 1)",
   edition_identification: "named by a printed edition's note on this report",
+  rijal_identification: "named by a rijal work's entry (cited), on the owner's request",
   same_surface_same_work: 'inferred: same name in this work, every source agrees',
   father_of_previous: 'inferred: father of the previous narrator',
   teacher_student_fit: 'inferred: the only candidate who fits the neighbouring teacher and student',
@@ -33,6 +34,7 @@ export const STANDING_BASIS_LABEL: Record<string, string> = {
   imam_kunya_convention: "machine-reviewed: the Imam's kunya in Imami usage",
   named_in_opening_isnad: "machine-reviewed: the work's opening isnad names him",
   edition_identification: "machine-reviewed: a printed edition's note names him",
+  rijal_identification: "machine-reviewed: a rijal work's cited entry names him",
 };
 
 /** Riwayat's id origin in words: Thaqalayn's annotation in Imami chains, hadith-kg's elsewhere (reconciled/README.md). */
@@ -69,6 +71,7 @@ function Shape({ basis }: { basis: IdentityBasis }) {
     case 'imam_kunya_convention':
     case 'named_in_opening_isnad':
     case 'edition_identification':
+    case 'rijal_identification':
       return (
         <>
           <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1" />

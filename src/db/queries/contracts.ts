@@ -122,6 +122,7 @@ export type IdentityBasis =
   | 'imam_kunya_candidate'
   | 'named_in_opening_isnad'
   | 'edition_identification'
+  | 'rijal_identification'
   | 'name_own_registry'
   | 'same_surface_same_work'
   | 'teacher_student_fit'

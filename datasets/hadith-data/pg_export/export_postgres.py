@@ -99,7 +99,7 @@ IMAMI_ENGLISH_LEXICON = DIAGNOSTICS_DIR / "chain-reconciliation" / "output" / "i
 HONORIFIC_SYMBOLS = re.compile(r"[\ufdfa\ufdfb\ufdfd\u0610-\u0613]")
 ARABIC_SCRIPT = re.compile(r"[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]")
 MODULE_FILES = ("transliteration.py", "mention_text.py", "imam_kunya.py", "external_identity.py", "provider_english.py",
-                "chain_chronology.py", "chain_builder.py", "opening_isnad_rules.json", "edition_identifications.json",
+                "chain_chronology.py", "chain_builder.py", "opening_isnad_rules.json", "edition_identifications.json", "rijal_identifications.json",
                 "chain_structure.py", "machine_english.py", "work_register.py", "work_register.json",
                 "chain_fix_projection.py")
 RECONCILED_SIDECARS = ("k6_source_index.jsonl.gz", "pure_canon_chain.jsonl.gz", "no_chain_in_source.jsonl.gz")
@@ -1302,6 +1302,10 @@ def project(args: argparse.Namespace) -> dict:
             structure_counts[f"retired_reports:{reason}"] += 1
             retired_by_gate.add(f"mention:{info['record_id']}:")
     edition_ids = chain_builder.load_edition_identifications()
+    rijal_ids = chain_builder.load_rijal_identifications()
+    for rijal in rijal_ids.values():    # a correction naming a missing or placeholder record fails the projection, never drops
+        if rijal["narrator_id"] not in narrator_ids or placeholders.get(rijal["narrator_id"].rsplit(":", 1)[-1]):
+            raise ProjectionError(f"rijal identification {rijal['mention_id']} targets {rijal['narrator_id']}: absent or a placeholder")
     death_year = {narrator: span.death for narrator, span in lifespans.items()}
 
     name_cache: dict[str, tuple[str, str, str] | None] = {}
@@ -1469,6 +1473,10 @@ def project(args: argparse.Namespace) -> dict:
                     if edition and edition["surface"] == surface_ar:
                         identity["edition_identifications"][tradition] += 1
                         found.append(xid.Candidate(edition["narrator_id"], xid.EDITION_BASIS, edition["detail"]))
+                    rijal = rijal_ids.get((hadith_id, origin)) if origin else None
+                    if rijal and rijal["surface"] == surface_ar:
+                        identity["rijal_identifications"][tradition] += 1
+                        found.append(xid.Candidate(rijal["narrator_id"], xid.RIJAL_BASIS, rijal["detail"]))
                     # The Imams' conventional kunyas, with the honorific marker after the name in the text.
                     span = spans[position]
                     marker = report_text.honorific_after(*span) if span else False

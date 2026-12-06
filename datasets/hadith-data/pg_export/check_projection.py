@@ -93,6 +93,9 @@ def main(directory: Path) -> int:
             fail("name candidate on a non-Sunni report", candidate["id"])
         if basis == "edition_identification" and tradition != "tradition:sunni":
             fail("edition identification outside a Sunni report", candidate["id"])
+        if basis == "rijal_identification" and (tradition != "tradition:sunni" or authority.get(candidate["narrator_id"]) != "rawi"
+                                                or "«" not in (candidate["detail"] or "")):
+            fail("rijal identification outside a Sunni report, off a lexicon row, or without its quote", candidate["id"])
         if basis == "named_in_opening_isnad" and (collection not in OPENING_ISNAD_COLLECTIONS or authority.get(
                 candidate["narrator_id"]) not in ("imam_register", "work_register")):
             fail("opening-isnad rule outside Musnad Zayd and Musnad al-Rabi, or on a non-register row", candidate["id"])

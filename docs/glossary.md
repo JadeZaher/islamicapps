@@ -15,7 +15,7 @@ Definitions of the terms used in the Shura wa Istehsan app, its documentation an
 - [Report grading](#section-report-grading) (16)
 - [Works and genres](#section-works) (10)
 - [Comparative study and history](#section-comparative) (13)
-- [Archive terms](#section-archive) (57)
+- [Archive terms](#section-archive) (58)
 - [Needs the owner’s review](#owner-review)
 - [Enum values without an entry](#enum-values-without-an-entry)
 
@@ -1068,6 +1068,16 @@ An editor of a printed edition sometimes says in a note who a short name in the 
 - **In this archive:** Five Sunni chain positions carry such an identification, found by the chain audit and cited to the edition; it counts toward the machine-reviewed tier and stands over the source index it corrects. It is never called verified: a reviewer has not confirmed it. Other proposals of the audit stay as notes for review.
 - **Related:** [Source index](#source-index), [Machine-reviewed](#confirmed-by-source-and-text)
 - **Data values:** `mention_candidate_basis.edition_identification`
+
+<a id="rijal-identification"></a>
+
+### Named by a rijal work
+
+A biographical dictionary of narrators sometimes describes one person so exactly (place, generation, death) that it settles which of two same-named narrators a chain means. The entry is quoted with its location.
+
+- **In this archive:** Used only where the owner asked for a correction and the quote was checked against the stored source file. It counts toward the machine-reviewed tier and stands over the source index it corrects, but the dates are still checked. It is never called verified: a reviewer has not confirmed it.
+- **Related:** [Named by a printed edition](#edition-identification), [Source index](#source-index), [Machine-reviewed](#confirmed-by-source-and-text)
+- **Data values:** `mention_candidate_basis.rijal_identification`
 
 <a id="external-source-record"></a>
 

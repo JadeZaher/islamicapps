@@ -102,7 +102,7 @@ export const REVIEW_CHAIN_RELATIONS: ChainRelations = {
     select c.mention_id, c.hadith_id, c.narrator_id, c.basis, c.detail, c.source_ref, c.source_assertion_origin,
            (c.basis::text in ('source_index_confirmed_by_text', 'source_hadith_kg_confirmed_by_text',
                               'source_riwayat_confirmed_by_text', 'imam_kunya_convention', 'named_in_opening_isnad',
-                              'edition_identification')
+                              'edition_identification', 'rijal_identification')
             and n.placeholder_reason is null
             and coalesce(c.source_assertion_origin, '') <> 'riwayat_automatic_linking'
             and not exists (select 1 from narrator_source_profiles p
@@ -166,7 +166,7 @@ export function chainNodesJson(relations: ChainRelations, hadithIds: SQL): SQL {
              json_agg(json_build_object('narrator_id', c.narrator_id, 'name_ar', n.name_ar,
                                         'name_en', coalesce(n.name_en, n.name_latin, n.name), 'basis', c.basis,
                                         'source_ref', c.source_ref, 'origin', c.source_assertion_origin,
-                                        'detail', case when c.basis::text in ('named_in_opening_isnad', 'edition_identification')
+                                        'detail', case when c.basis::text in ('named_in_opening_isnad', 'edition_identification', 'rijal_identification')
                                                        then c.detail end,
                                         'tier_basis', c.tier_basis, 'authority', n.authority,
                                         'placeholder', n.placeholder_reason, 'label_reason', p.label_reason,

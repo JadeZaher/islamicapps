@@ -107,6 +107,7 @@ export const mentionCandidateBasisEnum = pgEnum('mention_candidate_basis', [
   'imam_kunya_candidate',
   'named_in_opening_isnad',
   'edition_identification',
+  'rijal_identification',
   // Inferred, candidates only (owner rulings 2026-11-29; datasets/hadith-data/pg_export/inferred_identity.py).
   'father_of_previous',
   'name_own_registry',

@@ -153,6 +153,26 @@ Every candidate identity for a name is kept with its basis. Where sources disagr
 
 **Code.** `datasets/hadith-data/pg_export/build_edition_identifications.py`, `datasets/hadith-data/pg_export/edition_identifications.json`.
 
+### A rijal work’s entry names the person (owner-requested correction) {#identity-rijal-identification}
+
+`identity-rijal-identification` version `2026.12.06` · Checked by rule · Adopted, not yet loaded
+
+**Rule.** Where the owner asks for a chain position to name a person, and a rijal work’s own entry for that person is quoted (file, checksum and quote checked at build time), the identification is stored and stands over the source index it corrects. The chronology guard still applies. It is never called verified.
+
+**Evidence.** The rijal entry, quoted with its locator; The chain as written.
+
+**Measured.** Three positions in two reports: Abu Hazim in Bukhari 3455 and Ghundar in two reports. Sample: The owner’s correction list. Where: `datasets/hadith-data/chain-audit/sunni/identity-corrections-2026-12-06.jsonl`.
+
+**Known failure modes.** The entry fits two people of one name; the correction names one, so the reason must say why the other cannot be meant.
+
+**Reader sees.** “AI-reviewed (cited): a rijal work’s entry names him”
+
+**Excluded.** Any correction whose quote, checksum or target fails the build.
+
+**Credited.** `SWI` Shura wa Istehsan (this archive).
+
+**Code.** `datasets/hadith-data/pg_export/build_rijal_identifications.py`, `datasets/hadith-data/pg_export/rijal_identifications.json`.
+
 ### Two independent sources agree {#identity-two-sources-agree}
 
 `identity-two-sources-agree` version `2026.11.21` · Checked by rule · Adopted, not yet loaded

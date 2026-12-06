@@ -1403,6 +1403,17 @@ export const GLOSSARY_ENTRIES: readonly GlossaryEntry[] = [
     enumValues: ['mention_candidate_basis.edition_identification'],
   },
   {
+    slug: 'rijal-identification',
+    section: 'archive',
+    term: 'Named by a rijal work',
+    definition:
+      'A biographical dictionary of narrators sometimes describes one person so exactly (place, generation, death) that it settles which of two same-named narrators a chain means. The entry is quoted with its location.',
+    inArchive:
+      'Used only where the owner asked for a correction and the quote was checked against the stored source file. It counts toward the machine-reviewed tier and stands over the source index it corrects, but the dates are still checked. It is never called verified: a reviewer has not confirmed it.',
+    related: ['edition-identification', 'source-index', 'confirmed-by-source-and-text'],
+    enumValues: ['mention_candidate_basis.rijal_identification'],
+  },
+  {
     slug: 'external-source-record',
     section: 'archive',
     term: 'External source record',

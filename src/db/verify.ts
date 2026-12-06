@@ -322,6 +322,8 @@ async function main() {
     expect(withheld.includes('chain_suspension'), 'public_chain_links does not expose chain_suspension');
     expect(withheld.includes('chain_missing_link_after'), 'public_chain_links does not expose chain_missing_link_after');
     expect(tier.includes("'edition_identification'"), 'public_chain_mention_candidates_v2 does not count edition_identification');
+    // 0036: an owner-requested identity correction cited to a rijal work is a tier basis too.
+    expect(tier.includes("'rijal_identification'"), 'public_chain_mention_candidates_v2 does not count rijal_identification');
     expect(network.includes("'anonymous'") && network.includes("'not_a_narrator'") && network.includes('first_pos'),
       'narrator_transmissions lost the 0015 anonymous-gap guard or the 0013 seam guard');
     // 0017/0019: only rule-checked or human-verified chains form pairs; a model-read chain only where its work's setting allows.

@@ -352,6 +352,16 @@ never recomputed on the new branches). The rules are the audit's detectors, port
   high-confidence rows that cite a printed edition): basis `edition_identification`, detail the book, volume, page and the
   editor's words. It stands over the source index it corrects (`standing_identity`), is credited `SWI`, and is never called
   verified. The 95 medium «أبي» rows after Ibn Numayr are not stored.
+- **Rijal identifications** (`rijal_identifications.json`, built by `build_rijal_identifications.py` from
+  `chain-audit/sunni/identity-corrections-*.jsonl`): the owner-requested correction for a position the derived columns get wrong
+  and `narrator_surface_decisions` cannot fix (the loader refuses live decisions). Basis `rijal_identification`; detail is
+  `locator: «quote»`. The build fails loudly (nothing written) unless the source file is in a manifest, its bytes hash to the
+  manifest's and the row's SHA-256, the quote occurs in it (exact, or whitespace and `~~` folded, the rule of
+  `context-gaps/sources.ts checkQuote`), and the target is a lexicon row that is not a placeholder; the projection re-checks the
+  target against its own lexicon. Matched like an edition note, by `(hadith, bundle branch, position)` and the surface as written.
+  `standing_identity` lets it stand over every other candidate, the edition note included (exempt from the uncontested check);
+  the chronology guard runs after it and can still withhold it. Credited `SWI`, never worded "verified". Add a row, rerun the
+  builder, run the projection and the load; a mention with no row is untouched (the Muslim mention already on rawi 11349).
 - **Missing link** (`missing_link_after`): the last name is a person who died more than 120 years before the fully named student
   beside him; the chain says a link is missing, no name is invented.
 

@@ -39,6 +39,9 @@ STANDING_METHODS = (
 )
 # A printed edition's own note names the person (edition_identifications.json): it stands over the index it corrects.
 EDITION_BASIS = "edition_identification"
+# The owner asked for this identity and a rijal work's own entry, cited with its quote, names the person
+# (rijal_identifications.json): it stands over the index it corrects, like an edition note, and is never called verified.
+RIJAL_BASIS = "rijal_identification"
 # The work's own opening isnad names the person (opening_isnad_rules.json); the detail cites the report.
 OPENING_ISNAD_BASIS = "named_in_opening_isnad"
 # A surface that is a kunya alone («أبو عبيدة»): no source can be confirmed by such text (owner, round 2, P7).
@@ -148,6 +151,10 @@ def standing_identity(candidates: Sequence[Candidate], keys: PersonKeys) -> tupl
     from an annotation, not its automatic linker, on a record that is not label-like; an Imam's conventional kunya.
     The mention must be uncontested. Riwayat's Sunni ids are hadith-kg's own, so they never count as a second source.
     """
+    # A cited, owner-requested correction stands over everything it corrects; the chronology guard still runs after it.
+    rijal = [c for c in candidates if c.basis == RIJAL_BASIS and not c.placeholder]
+    if rijal:
+        return rijal[0].narrator_id, RIJAL_BASIS
     edition = [c for c in candidates if c.basis == EDITION_BASIS]
     if edition:
         return edition[0].narrator_id, EDITION_BASIS

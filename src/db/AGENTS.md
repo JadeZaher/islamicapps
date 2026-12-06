@@ -233,6 +233,11 @@ chains are cut. The builder, not rows by hand, is fixed: `datasets/hadith-data/p
 - **0016 (Sunni chains).** `mention_candidate_basis.edition_identification` (a printed edition's note names the person; a tier
   basis that stands over the source index it corrects, so it is exempt from the uncontested check; Sunni lexicon rows only, detail
   required) and `chains.missing_link_after` (check: inside the chain). `public_chain_links` appends `chain_missing_link_after`.
+- **0036 (rijal identifications).** `mention_candidate_basis.rijal_identification` (an owner-requested correction cited to a rijal
+  work's own entry, `datasets/hadith-data/pg_export/AGENTS.md` §Rijal identifications; a tier basis like `edition_identification`,
+  exempt from the uncontested check; Sunni lexicon rows only, non-placeholder, detail `locator: «quote»` required). Expand only:
+  the enum value (generated) and `public_chain_mention_candidates_v2` replaced to count it (hand-written, compared as text).
+  `db:verify` checks the view; `db:verify-data` checks the candidate and widens the two edition exemptions.
 
 ## Chain structure gate (0017; owner request 2026-11-22, round 4)
 
