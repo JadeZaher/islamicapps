@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * Context of a report, derived from its narrators: for each transmitter in chain order (the Prophet down to the
  * compiler) the events inside their recorded life, their places and parallels; then the layers over the whole
