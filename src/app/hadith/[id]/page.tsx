@@ -32,15 +32,33 @@ function toHadithNode(hadith: HadithDetail): HadithNode {
     };
 }
 
+/** The English text as one line, without the "Narrated X:" lead, cut at a word near 200 characters. */
+function shareDescription(english: string | null | undefined): string | undefined {
+    const text = (english ?? '').replace(/\s+/g, ' ').replace(/^Narrated [^:]{1,80}:\s*/i, '').trim();
+    if (!text) return undefined;
+    if (text.length <= 200) return text;
+    const cut = text.slice(0, 200);
+    return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 120))}…`;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { id } = await params;
     const hadith = await loadHadith(id).catch(() => null);
     if (!hadith) return { title: 'Hadith not found' };
     const reference = [hadith.source, hadith.hadith_no].filter(Boolean).join(' ');
     // The canonical address is built from SITE_URL (never a request header in production): src/lib/site-origin.ts.
+    const url = `${await siteOrigin()}${hadithPath(hadith.id)}`;
+    const title = reference || hadith.title?.trim() || 'Hadith';
+    const description = shareDescription(hadith.text_en ?? hadith.text_english);
+    // Link previews (X, WhatsApp, Slack) read Open Graph / Twitter tags. The image is a plain API route
+    // (src/app/api/og/hadith/route.tsx): a segment-level opengraph-image would get the legacy address the proxy redirects.
+    const image = `${await siteOrigin()}/api/og/hadith?id=${encodeURIComponent(hadith.id)}`;
     return {
-        title: hadith.title?.trim() || reference || 'Hadith',
-        alternates: { canonical: `${await siteOrigin()}${hadithPath(hadith.id)}` },
+        title,
+        description,
+        alternates: { canonical: url },
+        openGraph: { type: 'article', url, title, description, siteName: 'Shura wa Istehsan', images: [{ url: image, width: 1200, height: 630, alt: title }] },
+        twitter: { card: 'summary_large_image', title, description, images: [image] },
     };
 }
 
