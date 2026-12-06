@@ -12,7 +12,7 @@ import { developmentDatabaseUrl, openLoaderClient, type LoaderSql } from '../con
 import { loadProjection } from '../load';
 import { createThrowawaySchema, dropThrowawaySchema, throwawaySchemaName } from './throwaway-schema';
 
-const PROJECTION = process.env.LOAD_TEST_PROJECTION ?? 'datasets/hadith-data/development/openiti-fix-2026-11-21/projection-v5';
+const PROJECTION = process.env.LOAD_TEST_PROJECTION ?? 'datasets/hadith-data/development/rijal-identification-2026-12-06/projection';
 const SLICER = 'datasets/hadith-data/pg_export/slice_projection.py';
 
 interface Expectations {
@@ -108,15 +108,14 @@ test('a real four-tradition slice loads, reloads unchanged, and retires what a l
 
   // Identity candidates loaded with the slice; a disagreement keeps both identities and settles neither. A kunya-only
   // candidate is a label, never a disagreement (owner decision 2026-11-21), so it is left out of the count.
-  const [{ differing, differing_verified }] = await loader.unsafe<{ differing: number; differing_verified: number }[]>(
+  const [{ differing }] = await loader.unsafe<{ differing: number }[]>(
     `with differing as (select mention_id from chain_mention_candidates where retired_at is null and basis <> 'name_kunya_only'
                         group by mention_id having count(distinct narrator_id) > 1)
-     select count(*)::int as differing,
-            count(m.narrator_id)::int as differing_verified
-     from differing d join chain_mentions m on m.id = d.mention_id`,
+     select count(*)::int as differing from differing`,
   );
   assert.ok(differing > 0, 'the slice includes a mention whose candidates disagree');
-  assert.equal(differing_verified, 0);
+  // Since the standing tier (two sources agree, confirmed by text, ...) a mention may stand while candidates of different registries
+  // differ (same person key); the real invariant is verify-data's uncontested check, which every load runs and which fails the load.
 
   // The cross-tradition correspondence pair loaded with both Arabic hashes bound to the loaded texts.
   assert.ok(first.correspondence_pair, 'the slice includes a cross-tradition correspondence pair');

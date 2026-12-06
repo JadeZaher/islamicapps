@@ -530,6 +530,14 @@ May contain errors that change the meaning; the Arabic is authoritative." (owner
   source and provenance, and that `unknown_provenance` English never exists (the old "no candidate-only rows" check now covers
   only that, assessments and citations).
 
+## Production-owned tables and the load preview (2026-12-06)
+
+`PIPELINE_TABLES` marks `bibliographic_works`, `editions` and `citations` with `retainProductionRows` (`load/tables.ts`): the projection writes them empty
+(header taken from the live catalog, so a later migration's columns never break the export) and other loaders fill them, so the merge never
+retires a live row there and the live-row-count check skips them. `npm run db:load -- --bundle <dir> --dry-run [--database production --confirm-production]`
+runs the whole merge and every section 11.4 check inside the transaction and rolls back; the per-table `+inserted ~updated retired` lines are the preview.
+`export_postgres.py` reports every header that differs from the catalog in one error (`TableWriter.raise_drift`).
+
 ## Operator scripts and production
 
 Every operator script defaults to the development database (`DATABASE_URL`) and refuses the production database there.

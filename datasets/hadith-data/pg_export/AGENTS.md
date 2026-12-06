@@ -109,6 +109,13 @@ or `grade_value`; non-contiguous mention positions.
   mentions read back from the projection under `development/pg-load-2026-11-21/projection-candidates` (`PG_PROJECTION`
   overrides; skipped when absent).
 
+## Catalog drift and production-owned tables (2026-12-06)
+
+The three evidence tables (`bibliographic_works`, `editions`, `citations`) are written empty with the live catalog's loadable columns
+(`catalog_csv_header`); the loader keeps their production rows (`src/db/AGENTS.md` §Production-owned tables). Every other header is still
+checked against the catalog and all differences are reported together at the end of the export (`TableWriter.raise_drift`). Preview a load with
+`db:load --dry-run` before the real one.
+
 ## External identity (projection `2026.11.21.4`; `src/db/AGENTS.md` §External identity)
 
 `external_identity.py` reads the reconciled sidecars (`reconciled/README.md` §External sources), each file checked against

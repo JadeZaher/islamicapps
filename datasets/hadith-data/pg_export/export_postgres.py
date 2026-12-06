@@ -492,10 +492,19 @@ class TableWriter:
         self.stream = stream
         self.catalog = catalog
         self.files: list[dict] = []
+        self.drift: list[str] = []
+
+    def raise_drift(self) -> None:
+        """Every header that differs from the live catalog, reported together (a run costs minutes; one error per run is too slow)."""
+        if self.drift:
+            raise ProjectionError("headers differ from the live catalog:\n  - " + "\n  - ".join(self.drift))
 
     def write(self, table: str, header: list[str], rows: list[list[object]], key_width: int = 1) -> None:
         if self.catalog is not None:
-            check_header(self.catalog, table, header)
+            try:
+                check_header(self.catalog, table, header)
+            except ProjectionError as error:
+                self.drift.append(str(error))
         rows.sort(key=lambda row: tuple(str(value) for value in row[:key_width]))
         not_null = [index for index, name in enumerate(header) if name in not_null_columns(self.catalog, table)]
         keys = set()
@@ -530,6 +539,15 @@ def not_null_columns(catalog: dict | None, table: str) -> set[str]:
     if catalog is None:
         return set()
     return {column["name"] for column in catalog.get(table, []) if column.get("nullable") is False}
+
+
+def catalog_csv_header(catalog: dict | None, table: str) -> list[str]:
+    """The live loadable columns in table order (information_schema ordinal), for tables the projection writes empty."""
+    if catalog is None:
+        raise ProjectionError(f"{table}: an empty evidence table needs --catalog to know its columns")
+    if table not in catalog:
+        raise ProjectionError(f"catalog has no table {table}")
+    return [column["name"] for column in catalog[table] if column["role"] == "csv"]
 
 
 def check_header(catalog: dict, table: str, header: list[str]) -> None:
@@ -1701,12 +1719,10 @@ def project(args: argparse.Namespace) -> dict:
     # evidence tables: created empty at launch (section 5.8); the bundle's Citation surface is header-only
     if bundle.files["nodes/citations.csv"]["row_count"] != 0:
         raise ProjectionError("bundle has citations; the projection does not map them yet")
-    canonical.write("bibliographic_works", ["id", "title", "title_ar", "author", "author_narrator_id", "tradition_id",
-                                            "author_death_year_hijri", "openiti_uri"], [])
-    canonical.write("editions", ["id", "work_id", "editor", "publisher", "place", "year", "locator_scheme", "url",
-                                 "rights_status"], [])
-    canonical.write("citations", ["id", "work_id", "edition_id", "volume", "page", "locator", "url", "quote_ar",
-                                  "quote_en", "retrieved_at", "review_state"], [])
+    # Empty by design and never retired by the load (`retainProductionRows`, src/db/load/tables.ts): other loaders fill them.
+    # The header is the live catalog's loadable columns, so a column added by a later migration never breaks the export.
+    for evidence_table in ("bibliographic_works", "editions", "citations"):
+        canonical.write(evidence_table, catalog_csv_header(catalog, evidence_table), [])
 
     counts["by_tradition"] = dict(sorted(Counter(tradition_names[i["tradition_id"]] for i in hadith_info.values()).items()))
     source_release_state = bundle.manifest["source_release_state"]
@@ -1763,6 +1779,7 @@ def project(args: argparse.Namespace) -> dict:
     }
     manifests = {}
     for writer in (canonical, candidates):
+        writer.raise_drift()
         manifest = {**base, "stream": writer.stream, "files": writer.files,
                     "counts": counts if writer is canonical else {},
                     "content_sha256": graph_content_hash(writer.files, [])}

@@ -10,6 +10,11 @@ export interface PipelineTableSpec {
   loaderDerived: string[];
   /** CSV columns written on insert only and then owned by the derived-column step (section 4.1). */
   derivedFromStaging: string[];
+  /**
+   * Production rows that other loaders fill (citations, works, editions: the projection writes them empty). The merge upserts what
+   * the projection stages but never retires a live row the projection does not name, and the live-row-count check skips the table.
+   */
+  retainProductionRows?: boolean;
 }
 
 /** Bookkeeping columns on every pipeline table (section 5.1); written only by the merge. */
@@ -30,9 +35,9 @@ export const PIPELINE_TABLES: PipelineTableSpec[] = [
   { name: 'narrator_source_profiles', key: ['narrator_id'], loaderDerived: [], derivedFromStaging: [] },
   { name: 'narrator_external_ids', key: ['id'], loaderDerived: [], derivedFromStaging: [] },
   { name: 'narrator_link_candidates', key: ['id'], loaderDerived: [], derivedFromStaging: [] },
-  { name: 'bibliographic_works', key: ['id'], loaderDerived: [], derivedFromStaging: [] },
-  { name: 'editions', key: ['id'], loaderDerived: [], derivedFromStaging: [] },
-  { name: 'citations', key: ['id'], loaderDerived: [], derivedFromStaging: [] },
+  { name: 'bibliographic_works', key: ['id'], loaderDerived: [], derivedFromStaging: [], retainProductionRows: true },
+  { name: 'editions', key: ['id'], loaderDerived: [], derivedFromStaging: [], retainProductionRows: true },
+  { name: 'citations', key: ['id'], loaderDerived: [], derivedFromStaging: [], retainProductionRows: true },
   { name: 'collections', key: ['id'], loaderDerived: [], derivedFromStaging: [] },
   { name: 'books', key: ['id'], loaderDerived: [], derivedFromStaging: [] },
   { name: 'chapters', key: ['id'], loaderDerived: [], derivedFromStaging: [] },

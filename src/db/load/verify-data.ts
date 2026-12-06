@@ -627,6 +627,7 @@ export async function runDataChecks(sql: LoaderSql, options: DataCheckOptions = 
   if (options.expectedLiveRows) {
     const mismatches: string[] = [];
     for (const table of PIPELINE_TABLES) {
+      if (table.retainProductionRows) continue; // production-only rows stay live by design
       const expected = options.expectedLiveRows[table.name];
       const live = await scalar(sql, `select count(*)::int as value from ${quoteIdentifier(table.name)} where retired_at is null`);
       if (live !== expected) mismatches.push(`${table.name}: live ${live}, manifest ${expected}`);
@@ -634,7 +635,7 @@ export async function runDataChecks(sql: LoaderSql, options: DataCheckOptions = 
     checks.push({
       name: 'live rows per table equal the projection manifest',
       ok: mismatches.length === 0,
-      detail: mismatches.length ? mismatches.join('; ') : `${PIPELINE_TABLES.length} tables match`,
+      detail: mismatches.length ? mismatches.join('; ') : `${PIPELINE_TABLES.filter((table) => !table.retainProductionRows).length} tables match`,
     });
   }
   if (options.mergeResults) {

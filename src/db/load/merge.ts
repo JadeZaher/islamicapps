@@ -52,10 +52,12 @@ export async function mergeTable(
   const current = [...contentColumns.map((column) => `t.${column}`), 't.retired_at'].join(', ');
   const incoming = [...contentColumns.map((column) => `excluded.${column}`), 'null::timestamptz'].join(', ');
 
-  const [{ expected_retired: expectedRetired }] = await sql.unsafe<{ expected_retired: number }[]>(
-    `select count(*)::int as expected_retired from ${table} t
-     where t.retired_at is null and not exists (select 1 from ${staging} s where ${keyMatch(spec, 't', 's')})`,
-  );
+  const [{ expected_retired: expectedRetired }] = spec.retainProductionRows
+    ? [{ expected_retired: 0 }]
+    : await sql.unsafe<{ expected_retired: number }[]>(
+        `select count(*)::int as expected_retired from ${table} t
+         where t.retired_at is null and not exists (select 1 from ${staging} s where ${keyMatch(spec, 't', 's')})`,
+      );
 
   // Unchanged rows are not touched at all: no new tuple, no WAL, no index entries.
   const [{ inserted, updated }] = await sql.unsafe<{ inserted: number; updated: number }[]>(
@@ -85,13 +87,17 @@ export async function mergeTable(
     derivedUpdated = rows.count;
   }
 
-  const retiredRows = await sql.unsafe(
-    `update ${table} t set retired_at = now(), retired_in_dataset_version_id = $1
-     where t.retired_at is null and not exists (select 1 from ${staging} s where ${keyMatch(spec, 't', 's')})`,
-    [versionId],
-  );
+  const retired = spec.retainProductionRows
+    ? 0
+    : (
+        await sql.unsafe(
+          `update ${table} t set retired_at = now(), retired_in_dataset_version_id = $1
+           where t.retired_at is null and not exists (select 1 from ${staging} s where ${keyMatch(spec, 't', 's')})`,
+          [versionId],
+        )
+      ).count;
 
-  return { table: spec.name, staged, inserted, updated, derivedUpdated, retired: retiredRows.count, expectedRetired };
+  return { table: spec.name, staged, inserted, updated, derivedUpdated, retired, expectedRetired };
 }
 
 /** Mentions whose id is unchanged but whose normalized surface changed (section 4.2); reported, not fatal. */

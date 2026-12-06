@@ -17,6 +17,7 @@ async function main() {
       report: { type: 'string' },
       database: { type: 'string' },
       'confirm-production': { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
     },
   });
   if (!values.bundle) throw new Error('usage: npm run db:load -- --bundle <projection directory>');
@@ -29,11 +30,12 @@ async function main() {
       projectionDirectory: values.bundle,
       loadPurpose: values.purpose!,
       loadedBy: 'system:db-load',
+      dryRun: values['dry-run'],
       log: (message) => console.log(`[load] ${message}`),
     });
     console.log(`\n${formatChecks(result.checks)}`);
     console.log(
-      `\n[load] ${result.mode} version ${result.versionId}: ${result.rowsChanged} rows changed ` +
+      `\n[load] ${result.dryRun ? 'DRY RUN (rolled back) ' : ''}${result.mode} version ${result.versionId}: ${result.rowsChanged} rows changed ` +
         `(facets ${result.facetRowsChanged}), network refreshed: ${result.networkRefreshed}, ${Date.now() - started} ms`,
     );
     if (values.report) {

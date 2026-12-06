@@ -14,6 +14,8 @@ export interface LoadOptions {
   loadPurpose: string;
   loadedBy: string;
   minimumLiveHadiths?: number;
+  /** Run the whole merge and every check inside the transaction, then roll back; the result carries the per-table counts. */
+  dryRun?: boolean;
   log?: (message: string) => void;
 }
 
@@ -28,9 +30,16 @@ export interface LoadResult {
   checks: DataCheckReport;
   databaseBytes: { before: number; after: number };
   timingsMs: Record<string, number>;
+  /** True when the merge was rolled back (`LoadOptions.dryRun`). */
+  dryRun?: boolean;
 }
 
 class LoadAbort extends Error {}
+class DryRunComplete extends Error {
+  constructor(readonly outcome: { merge: MergeResult[]; facetRowsChanged: number; rowsChanged: number; networkRefreshed: boolean; checks: DataCheckReport }) {
+    super('dry run: rolled back');
+  }
+}
 
 function gitHead(): string | null {
   try {
@@ -142,7 +151,8 @@ export async function loadProjection(sql: LoaderSql, options: LoadOptions): Prom
       }
     });
 
-    const result = await sql.begin(async (transaction) => {
+    let dryOutcome: DryRunComplete['outcome'] | undefined;
+    const committed = await sql.begin(async (transaction) => {
       const tx = transaction as unknown as LoaderSql;
       const liveDecisions = await tx.unsafe<{ n: number }[]>(
         'select count(*)::int as n from narrator_surface_decisions where retired_at is null',
@@ -191,6 +201,7 @@ export async function loadProjection(sql: LoaderSql, options: LoadOptions): Prom
       );
       const failures = failedChecks(checks);
       if (failures.length > 0) throw new LoadAbort(`section 11.4 checks failed; rolled back:\n${formatChecks(checks)}`);
+      if (options.dryRun) throw new DryRunComplete({ merge, facetRowsChanged, rowsChanged, networkRefreshed, checks });
 
       if (mode !== 'reload') {
         const counts = {
@@ -206,11 +217,21 @@ export async function loadProjection(sql: LoaderSql, options: LoadOptions): Prom
         );
       }
       return { merge, facetRowsChanged, rowsChanged, networkRefreshed, checks };
+    }).catch((error: unknown) => {
+      if (error instanceof DryRunComplete) {
+        dryOutcome = error.outcome;
+        return undefined;
+      }
+      throw error;
     });
+    const result = (committed ?? dryOutcome)!;
 
     await dropStaging(sql, stagedTables);
     stagedTables.length = 0;
-    if (result.rowsChanged > 0) {
+    if (dryOutcome && (mode === 'new' || mode === 'resume')) {
+      await sql.unsafe(`update dataset_versions set load_status = 'failed' where id = $1 and load_status = 'loading'`, [versionId]);
+    }
+    if (result.rowsChanged > 0 && !dryOutcome) {
       await timed('vacuum', async () => {
         for (const entry of result.merge) {
           if (entry.inserted + entry.updated + entry.derivedUpdated + entry.retired > 0) {
@@ -225,6 +246,7 @@ export async function loadProjection(sql: LoaderSql, options: LoadOptions): Prom
       ...result,
       databaseBytes: { before: bytesBefore, after: await databaseBytes(sql) },
       timingsMs,
+      ...(dryOutcome ? { dryRun: true } : {}),
     };
   } catch (error) {
     if (mode === 'new' || mode === 'resume') {
