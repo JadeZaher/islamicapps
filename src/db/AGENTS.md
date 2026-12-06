@@ -204,6 +204,7 @@ p+1 is the teacher of p (in Bukhari the higher position dies earlier in 12,348 o
   `public_chain_links` appends `identity_withheld_reason` (CREATE OR REPLACE); the chain view and the narrator's chain list
   show it beside the candidate. `db:verify` checks the view keeps the symmetric rule, the 60 and the seam CTE; `db:verify-data`
   checks a withheld mention keeps a tier candidate and that no standing source-index pair outside irsal range is impossible.
+- **Suspect-pair warning (2026-12-06).** `verify-data` reports `chronology_identity_suspects` (`CHRONOLOGY_SUSPECT_PAIRS_SQL`): standing adjacent pairs whose lexicon years clash more loosely than the guard (student died over 100 years after the teacher, teacher over 40 after the student), a count, distinct pairs and the ten worst pairs, never a failure (359 mentions on production); thresholds and suspects: `.omc/research/chronology-identity-audit-2026-12-06.md`.
 - **Lexicon fields (same migration).** `narrator_lexicon_profiles.source_fields` (jsonb object): places of stay, parents,
   spouses, siblings, children (with the lexicon's `[N]` entry numbers), tags and interests verbatim, brackets stripped from
   tags and interests (they carry slugs and a `[Grade:Thiqah]` label, which is never shown). `tabaqah_raw` now carries the

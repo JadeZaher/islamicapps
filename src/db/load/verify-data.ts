@@ -49,6 +49,26 @@ const PERSON_KEYS = `person_keys as materialized (
 /** grading-recovery's NON_RULING_CLASSES keys (whitespace removed, Persian ya and kaf folded); the projection excludes them. */
 const NON_RULING_TERMS = `('لميخرجه', 'لميذكره', 'لميذكرعندهشيء', 'لميذكرالطريق', 'لميحقق', 'لاواسطة', 'سكتعنه', 'كالسابق', 'كالسابقأيضا', 'مثلالسندالسابق', 'بالسندالسابق')`;
 
+/**
+ * Chronology identity audit (warning, never a failure): adjacent standing mentions (student above teacher) whose lexicon years
+ * clash. A student who died over 100 years after the teacher, or a teacher who died over 40 years after the student, or a student
+ * born over 20 years (irsal) after the teacher died. Looser than the load guard (60 years, attested pairs exempt): it lists
+ * candidates for a cited reading, see `.omc/research/chronology-identity-audit-2026-12-06.md` for the thresholds' derivation.
+ */
+export const CHRONOLOGY_SUSPECT_PAIRS_SQL = `
+  select a.hadith_id, a.narrator_id as student_id, b.narrator_id as teacher_id
+  from chain_mentions a
+  join chain_mentions b on b.chain_id = a.chain_id and b.position = a.position + 1 and b.retired_at is null
+  join chains c on c.id = a.chain_id and c.retired_at is null
+  join narrator_lifespans sl on sl.narrator_id = a.narrator_id
+  join narrator_lifespans tl on tl.narrator_id = b.narrator_id
+  where a.retired_at is null and a.narrator_id is not null and b.narrator_id is not null and a.narrator_id <> b.narrator_id
+    and a.link_kind = 'person' and b.link_kind = 'person'
+    and ((nullif(sl.death_max, 0) - nullif(tl.death_max, 0) > 100)
+      or (nullif(tl.death_max, 0) - nullif(sl.death_max, 0) > 40)
+      or (nullif(sl.birth_min, 0) > nullif(tl.death_max, 0) + 20)
+      or (nullif(tl.birth_min, 0) > nullif(sl.death_max, 0)))`;
+
 async function scalar(sql: LoaderSql, query: string): Promise<number> {
   const [row] = await sql.unsafe<{ value: number }[]>(query);
   return Number(row.value);
@@ -680,6 +700,15 @@ export async function runDataChecks(sql: LoaderSql, options: DataCheckOptions = 
        left join report_correspondence_shown_pairs s on s.candidate_id = c.id
        where c.retired_at is null group by 1, 2 order by 1, 2`,
     ),
+    // Warning only (existing hits are expected): a count and the worst-represented narrators, never a failed load.
+    chronology_identity_suspects: {
+      mentions: await scalar(sql, `select count(*)::int as value from (${CHRONOLOGY_SUSPECT_PAIRS_SQL}) p`),
+      distinct_pairs: await scalar(sql, `select count(distinct (student_id, teacher_id))::int as value from (${CHRONOLOGY_SUSPECT_PAIRS_SQL}) p`),
+      samples: await sql.unsafe(
+        `select student_id, teacher_id, count(*)::int as mentions, min(hadith_id) as sample_hadith
+         from (${CHRONOLOGY_SUSPECT_PAIRS_SQL}) p group by 1, 2 order by 3 desc, 1, 2 limit 10`,
+      ),
+    },
     server_settings: await sql.unsafe(
       `select name, setting, unit from pg_settings where name in ('max_connections', 'shared_buffers') order by name`,
     ),
