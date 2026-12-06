@@ -26,6 +26,7 @@ PHASES = {  # slug -> start args (used only when the ledger does not exist yet)
 AFTER = {"full-04-teachers": "full-03"}  # slug -> slug that must be done first; all others run concurrently
 AUDIT_EVERY = 6 * 3600
 STALL_AFTER = 90 * 60
+NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
 STOP = RUNS / "WATCH-STOP"
 STATE = RUNS / "watch-state.json"
 
@@ -35,7 +36,7 @@ def emit(message: str) -> None:
 
 
 def drive(*args: str, timeout: int = 300) -> subprocess.CompletedProcess:
-    return subprocess.run([PYTHON, "-X", "utf8", "drive.py", *args], cwd=HERE, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
+    return subprocess.run([PYTHON, "-X", "utf8", "drive.py", *args], cwd=HERE, capture_output=True, text=True, encoding="utf-8", timeout=timeout, creationflags=NO_WINDOW)
 
 
 def ledger(slug: str) -> dict | None:
@@ -61,13 +62,13 @@ def counts(data: dict) -> dict:
 def alive(pid: int | None) -> bool:
     if not pid:
         return False
-    out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout
+    out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, creationflags=NO_WINDOW).stdout
     return str(pid) in out
 
 
 def launch(slug: str, command: str, extra: list[str]) -> int:
     out = open(RUNS / f"{slug}.out", "a", encoding="utf-8")
-    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP: survives this loop
+    flags = NO_WINDOW | 0x00000200  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP: survives this loop; a hidden console its children share (DETACHED_PROCESS made every child pop a window)
     proc = subprocess.Popen([PYTHON, "-X", "utf8", "drive.py", command, "--slug", slug, *extra], cwd=HERE, stdout=out, stderr=subprocess.STDOUT, creationflags=flags)
     return proc.pid
 
@@ -98,7 +99,7 @@ def audit() -> None:
     day = datetime.now().strftime("%Y-%m-%d-%H%M")
     target = REPO / ".omc" / "research" / f"context-layer-audit-watch-{day}.md"
     proc = subprocess.run(["node", "node_modules/tsx/dist/cli.mjs", "--conditions=react-server", "src/scripts/db/audit-context-layers.ts",
-                           "--database", "production", "--confirm-production"], cwd=REPO, capture_output=True, text=True, encoding="utf-8", timeout=1800)
+                           "--database", "production", "--confirm-production"], cwd=REPO, capture_output=True, text=True, encoding="utf-8", timeout=1800, creationflags=NO_WINDOW)
     target.write_text(proc.stdout, encoding="utf-8")
     wanted = ("residences, public-eligible", "affiliations, public-eligible", "Place snapshots, public-eligible", "Published historical events")
     cells = [l.strip("| ").split(" | ") for l in proc.stdout.splitlines() if l.startswith("| ")]
