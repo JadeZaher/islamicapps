@@ -116,6 +116,22 @@ The three evidence tables (`bibliographic_works`, `editions`, `citations`) are w
 checked against the catalog and all differences are reported together at the end of the export (`TableWriter.raise_drift`). Preview a load with
 `db:load --dry-run` before the real one.
 
+**Assessment lane** (`assessment_lane.py`, `test_assessment_lane.py`; `--assessments-lane`, default `assessments/hadith_assessments.jsonl.gz`,
+SHA-256 in `inputs.assessments_lane`). The grading-coverage lane reached production through `src/scripts/db/load-assessments.ts` (18,486 rows,
+`candidate_only`: 3,464 new Abu Dawud compiler statements and ruling rows, 15,022 `already_loaded` Imami rulings it re-stated with the overstated
+canonical grade cleared and the review state `candidate_only`). The export reads the same file with the same mapping and lets a lane row win by id,
+so a full load neither retires nor reverts them (`counts.hadith_assessments["assessment_lane:*"]`). The lane keeps its citation object
+(edition, locator, span) only in the jsonl: `hadith_assessments.citation_id` is null for every production row.
+
+**Inferred-identity ties are deterministic** (`inferred_identity.py`): `same_surface_same_work` picks the claim with most mentions, then the lexicon
+record, then the lowest id; `father_of` keeps the lowest record of a person. Before 2026-12-06 the tie followed set order, so two exports of one input
+differed (1,465 candidates named the Riwayat record in production and the lexicon record in a later export; same man). Exports under two
+`PYTHONHASHSEED` values are byte-identical.
+
+**Targeted apply** (`src/scripts/db/apply-rijal-identifications.ts`, dry run by default): writes the projection's `rijal_identification` candidates and the
+identity columns of the mentions they name, never a mention with a reviewer decision. Used 2026-12-06 because a full `db:load` still fails two checks
+(278 published events at `agent_reviewed`, a tier the 2026-11-29 ruling allows but the check does not) and would retire two production-only machine translations.
+
 ## External identity (projection `2026.11.21.4`; `src/db/AGENTS.md` §External identity)
 
 `external_identity.py` reads the reconciled sidecars (`reconciled/README.md` §External sources), each file checked against

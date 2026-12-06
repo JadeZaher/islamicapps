@@ -144,12 +144,12 @@ def infer(mentions: Sequence[Sequence], identity_rows: Sequence[Sequence], *,
         for other in holders.get(" بن ".join(tail[:2]), ()):
             other_parts = comps(other)
             if other != narrator and other_parts[: len(tail)] == tail and other_parts[0] == tail[0]:
-                found[person_key(other)] = other
+                found[person_key(other)] = min(found.get(person_key(other), other), other)  # sorted tie-break, not set order
         if not found:
             for teacher in teachers_of.get(person_key(narrator), ()):
                 other_parts = comps(teacher)
                 if len(other_parts) >= 2 and other_parts[0] == tail[0] and other_parts[1] == tail[1]:
-                    found[person_key(teacher)] = teacher
+                    found[person_key(teacher)] = min(found.get(person_key(teacher), teacher), teacher)
             evidence = "teacher whose name begins with his nasab"
         else:
             evidence = "full name equals his nasab"
@@ -215,7 +215,7 @@ def infer(mentions: Sequence[Sequence], identity_rows: Sequence[Sequence], *,
                 for person in claimed:
                     per_registry[_authority(person)].append(person)
                 if all(len(people_of) == 1 for people_of in per_registry.values()):
-                    person = max((people_of[0] for people_of in per_registry.values()), key=lambda candidate: claimed[candidate])
+                    person = max((people_of[0] for people_of in per_registry.values()), key=lambda candidate: (claimed[candidate], candidate.startswith("narrator:rawi:"), candidate))  # ties: lexicon record, then id, never set order
                     record = claim_records[(work, surface, person)].most_common(1)[0][0]
                     if not surface_fits_name(row[M_SURFACE], narrator_name.get(record, ""), fold):
                         counts["unresolved"][f"{tradition}:{surface}:claim_contradicts_written_name"] += 1

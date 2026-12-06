@@ -37,6 +37,7 @@ from chain_chronology import DEATH_GAP_YEARS as CHRONOLOGY_DEATH_GAP_YEARS  # no
 from chain_chronology import IRSAL_YEARS as CHRONOLOGY_IRSAL_YEARS  # noqa: E402
 from chain_chronology import Lifespan, contest_chain  # noqa: E402
 from imam_kunya import ImamKunyaRegister, CONVENTIONS_PATH  # noqa: E402
+import assessment_lane  # noqa: E402
 import chain_builder  # noqa: E402
 import chain_structure  # noqa: E402
 import chain_fix_projection  # noqa: E402
@@ -331,6 +332,7 @@ def verified_narrator(candidates: Sequence[tuple[str, str]]) -> str | None:
     return next(iter(confirmed)) if contesting == confirmed else None
 
 
+ASSESSMENT_LANE = HADITH_DATA_DIR / "assessments" / "hadith_assessments.jsonl.gz"
 MACHINE_ENGLISH_OVERLAY = HADITH_DATA_DIR / "machine_translation_candidates" / "machine_english_overlay.jsonl.gz"
 TRANSLATION_PIN = HADITH_DATA_DIR / "translation_model.json"
 
@@ -1696,6 +1698,10 @@ def project(args: argparse.Namespace) -> dict:
             assessments.append(assessment_row(info, code, tradition, "gradings_full", ordinal, "cited_ruling",
                                               entry["scholar"], entry["grade"], entry["citation"]))
             assessment_counts["gradings_full:cited_ruling"] += 1
+    if args.assessments_lane.is_file():
+        lane_rows, lane_counts = assessment_lane.read_lane(args.assessments_lane, {record_hadith_id(info) for info in hadith_info.values()})
+        assessments, overlay_counts = assessment_lane.overlay(assessments, lane_rows)
+        assessment_counts.update({f"assessment_lane:{key}": value for key, value in {**lane_counts, **overlay_counts}.items()})
     canonical.write("hadith_assessments", [
         "id", "hadith_id", "tradition_id", "grade_scheme", "ordinal", "kind", "grader", "grade_raw", "grade_canonical",
         "grade_detail", "citation_raw", "cited_work", "cited_volume", "cited_page", "citation_id", "source_field",
@@ -1743,6 +1749,8 @@ def project(args: argparse.Namespace) -> dict:
             "rawis_sha256": rawis_sha,
             "legacy_master": {"path": display_path(args.legacy_master), "sha256": legacy_sha},
             "curation_manifest_sha256": bundle.input_sha256("curation_manifest"),
+            "assessments_lane": ({"path": display_path(args.assessments_lane), "sha256": sha256_file(args.assessments_lane)}
+                                 if args.assessments_lane.is_file() else None),
             "extractor": {
                 "version": f"extract_isnad_unified@bundle-{bundle.manifest['bundle_version']}",
                 "sha256": bundle.input_sha256("isnad_extractor"),
@@ -1816,6 +1824,8 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="reconciled sidecar directory (K6 source index, Pure Canon chains, no-chain flags)")
     parser.add_argument("--correspondence", type=Path, default=CORRESPONDENCE_JOB_DIR / "output",
                         help="report-correspondence output (pairs, cluster members, summary.json)")
+    parser.add_argument("--assessments-lane", type=Path, default=ASSESSMENT_LANE,
+                        help="grading-coverage lane rows (datasets/hadith-data/assessments); no file means none")
     parser.add_argument("--machine-english", type=Path, default=MACHINE_ENGLISH_OVERLAY,
                         help="gated machine English (translate_gap_fill.py finalize); a missing file means none")
     parser.add_argument("--imami-english-lexicon", type=Path, default=IMAMI_ENGLISH_LEXICON,
